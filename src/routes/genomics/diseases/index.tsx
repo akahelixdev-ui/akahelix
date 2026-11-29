@@ -162,7 +162,7 @@ function DiseasesIndexPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground pt-14 md:pt-16">
       <GenomicsHeader />
 
       <main className="container-x py-10 md:py-16">

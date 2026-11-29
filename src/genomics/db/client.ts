@@ -176,12 +176,25 @@ export async function getDiseaseByIdOrSlug(idOrSlug: string) {
     ORDER BY pub.pub_year DESC NULLS LAST
   `;
 
+  const populationStudies = await sql`
+    SELECT ps.*, pub.citation_key, pub.title as publication_title, pub.pmid as publication_pmid,
+           true as has_bangladesh_evidence
+    FROM genomics.population_studies ps
+    LEFT JOIN genomics.publications pub ON pub.id = ps.publication_id
+    WHERE ps.entity_type = 'disease' AND ps.entity_id = ${diseaseId}
+      AND ps.is_published = true
+      AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+      AND ps.review_status != 'quarantined'
+    ORDER BY ps.cohort_size DESC NULLS LAST
+  `;
+
   return {
     ...(disease as any),
     genes: genes as any[],
     variants: variants as any[],
     phenotypes: phenotypes as any[],
     publications: publications as any[],
+    population_studies: populationStudies as any[],
   };
 }
 
@@ -301,11 +314,26 @@ export async function getGeneByIdOrSymbol(idOrSymbol: string) {
     ORDER BY pub.pub_year DESC NULLS LAST
   `;
 
+  const populationStudies = await sql`
+    SELECT ps.*, pub.citation_key, pub.title as publication_title, pub.pmid as publication_pmid,
+           d.name as disease_name, d.slug as disease_slug, true as has_bangladesh_evidence
+    FROM genomics.population_studies ps
+    JOIN genomics.diseases d ON d.id = ps.entity_id
+    JOIN genomics.disease_gene_relationships dgr ON dgr.disease_id = d.id
+    LEFT JOIN genomics.publications pub ON pub.id = ps.publication_id
+    WHERE dgr.gene_id = ${geneId}
+      AND ps.is_published = true
+      AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+      AND ps.review_status != 'quarantined'
+    ORDER BY ps.cohort_size DESC NULLS LAST
+  `;
+
   return {
     ...(gene as any),
     diseases: diseases as any[],
     variants: variants as any[],
     publications: publications as any[],
+    population_studies: populationStudies as any[],
   };
 }
 
@@ -434,19 +462,44 @@ export async function getVariantByIdOrVcv(idOrVcv: string) {
     ORDER BY pub.pub_year DESC NULLS LAST
   `;
 
+  const populationStudies = await sql`
+    SELECT ps.*, pub.citation_key, pub.title as publication_title, pub.pmid as publication_pmid,
+           true as has_bangladesh_evidence
+    FROM genomics.population_studies ps
+    LEFT JOIN genomics.publications pub ON pub.id = ps.publication_id
+    WHERE (
+      ps.entity_id = ${variantId}
+      OR ps.entity_id IN (
+        SELECT vdr.disease_id FROM genomics.variant_disease_relationships vdr WHERE vdr.variant_id = ${variantId}
+      )
+    )
+    AND ps.is_published = true
+    AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+    AND ps.review_status != 'quarantined'
+    ORDER BY ps.cohort_size DESC NULLS LAST
+  `;
+
   return {
     ...(variant as any),
     genes: genes as any[],
     diseases: diseases as any[],
     assertions: assertions as any[],
     publications: publications as any[],
+    population_studies: populationStudies as any[],
   };
 }
 
 // ----------------------------------------------------------------------------
 // Unified Multi-Entity Search (Phase 06 Advanced Search & Facets)
 // ----------------------------------------------------------------------------
-export type SearchCategory = "all" | "diseases" | "genes" | "variants" | "phenotypes" | "publications";
+export type SearchCategory =
+  | "all"
+  | "diseases"
+  | "genes"
+  | "variants"
+  | "phenotypes"
+  | "population_studies"
+  | "publications";
 
 export async function searchGenomics(
   query: string,
@@ -457,6 +510,8 @@ export async function searchGenomics(
     inheritance?: string | undefined;
     evidenceLevel?: string | undefined;
     reviewStatus?: string | undefined;
+    division?: string | undefined;
+    bangladeshOnly?: boolean | undefined;
     limit?: number | undefined;
   } = {}
 ) {
@@ -477,13 +532,19 @@ export async function searchGenomics(
   const shouldFetchGenes = category === "all" || category === "genes";
   const shouldFetchVariants = category === "all" || category === "variants";
   const shouldFetchPhenotypes = category === "all" || category === "phenotypes";
+  const shouldFetchPopulationStudies = category === "all" || category === "population_studies";
   const shouldFetchPublications = category === "all" || category === "publications";
 
   let diseases: any[] = [];
   if (shouldFetchDiseases && !options.significance) {
     diseases = await sql`
       SELECT d.id, d.slug, d.name, d.concept_id, d.omim_id, d.orpha_code, d.mondo_id,
-             d.inheritance_mode, d.definition, d.review_status, 'disease' as entity_type
+             d.inheritance_mode, d.definition, d.review_status, 'disease' as entity_type,
+             EXISTS (
+               SELECT 1 FROM genomics.population_studies ps
+               WHERE ps.entity_id = d.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+                 AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+             ) as has_bangladesh_evidence
       FROM genomics.diseases d
       WHERE d.is_published = true
         AND (d.is_quarantined IS FALSE OR d.is_quarantined IS NULL)
@@ -509,7 +570,22 @@ export async function searchGenomics(
           SELECT 1 FROM genomics.disease_gene_relationships dgr
           WHERE dgr.disease_id = d.id AND dgr.evidence_level ILIKE ${'%' + options.evidenceLevel + '%'}
         )` : sql``}
-      ORDER BY d.name ASC
+        ${options.division ? sql`AND EXISTS (
+          SELECT 1 FROM genomics.population_studies ps
+          WHERE ps.entity_id = d.id AND ps.division = ${options.division} AND ps.is_published = true
+            AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+        )` : sql``}
+        ${options.bangladeshOnly ? sql`AND EXISTS (
+          SELECT 1 FROM genomics.population_studies ps
+          WHERE ps.entity_id = d.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+            AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+        )` : sql``}
+      ORDER BY 
+        CASE WHEN EXISTS (
+          SELECT 1 FROM genomics.population_studies ps
+          WHERE ps.entity_id = d.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+        ) THEN 0 ELSE 1 END,
+        d.name ASC
       LIMIT ${limit}
     `;
   }
@@ -518,7 +594,13 @@ export async function searchGenomics(
   if (shouldFetchGenes && !options.significance) {
     genes = await sql`
       SELECT g.id, g.symbol, g.name, g.chromosome, g.cytogenetic_location as cytoband,
-             g.entrez_gene_id, g.hgnc_id, g.ensembl_gene_id, g.review_status, 'gene' as entity_type
+             g.entrez_gene_id, g.hgnc_id, g.ensembl_gene_id, g.review_status, 'gene' as entity_type,
+             EXISTS (
+               SELECT 1 FROM genomics.disease_gene_relationships dgr
+               JOIN genomics.population_studies ps ON ps.entity_id = dgr.disease_id
+               WHERE dgr.gene_id = g.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+                 AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+             ) as has_bangladesh_evidence
       FROM genomics.genes g
       WHERE g.is_published = true
         AND (g.is_quarantined IS FALSE OR g.is_quarantined IS NULL)
@@ -543,7 +625,25 @@ export async function searchGenomics(
           SELECT 1 FROM genomics.disease_gene_relationships dgr
           WHERE dgr.gene_id = g.id AND dgr.evidence_level ILIKE ${'%' + options.evidenceLevel + '%'}
         )` : sql``}
-      ORDER BY g.symbol ASC
+        ${options.division ? sql`AND EXISTS (
+          SELECT 1 FROM genomics.disease_gene_relationships dgr
+          JOIN genomics.population_studies ps ON ps.entity_id = dgr.disease_id
+          WHERE dgr.gene_id = g.id AND ps.division = ${options.division} AND ps.is_published = true
+            AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+        )` : sql``}
+        ${options.bangladeshOnly ? sql`AND EXISTS (
+          SELECT 1 FROM genomics.disease_gene_relationships dgr
+          JOIN genomics.population_studies ps ON ps.entity_id = dgr.disease_id
+          WHERE dgr.gene_id = g.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+            AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+        )` : sql``}
+      ORDER BY 
+        CASE WHEN EXISTS (
+          SELECT 1 FROM genomics.disease_gene_relationships dgr
+          JOIN genomics.population_studies ps ON ps.entity_id = dgr.disease_id
+          WHERE dgr.gene_id = g.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+        ) THEN 0 ELSE 1 END,
+        g.symbol ASC
       LIMIT ${limit}
     `;
   }
@@ -554,7 +654,17 @@ export async function searchGenomics(
       SELECT v.id, v.preferred_name, v.clinvar_vcv, v.dbsnp_id, v.hgvs_cdna, v.hgvs_protein,
              v.hgvs_genomic, v.chromosome, v.position_vcf, v.clinical_significance,
              v.review_status_clinvar, v.review_status, v.gold_stars, v.molecular_consequence,
-             'variant' as entity_type
+             'variant' as entity_type,
+             (
+               v.clinvar_vcv = 'VCV000015161'
+               OR (v.functional_evidence->>'in_vivo') ILIKE '%Bangladesh%'
+               OR EXISTS (
+                 SELECT 1 FROM genomics.variant_disease_relationships vdr
+                 JOIN genomics.population_studies ps ON ps.entity_id = vdr.disease_id
+                 WHERE vdr.variant_id = v.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+                   AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+               )
+             ) as has_bangladesh_evidence
       FROM genomics.variants v
       WHERE v.is_published = true
         AND (v.is_quarantined IS FALSE OR v.is_quarantined IS NULL)
@@ -587,13 +697,34 @@ export async function searchGenomics(
             WHERE vdr.variant_id = v.id AND dgr.evidence_level ILIKE ${'%' + options.evidenceLevel + '%'}
           )
         )` : sql``}
-      ORDER BY v.gold_stars DESC, v.preferred_name ASC
+        ${options.bangladeshOnly ? sql`AND (
+          v.clinvar_vcv = 'VCV000015161'
+          OR (v.functional_evidence->>'in_vivo') ILIKE '%Bangladesh%'
+          OR EXISTS (
+            SELECT 1 FROM genomics.variant_disease_relationships vdr
+            JOIN genomics.population_studies ps ON ps.entity_id = vdr.disease_id
+            WHERE vdr.variant_id = v.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+              AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+          )
+        )` : sql``}
+      ORDER BY 
+        CASE WHEN (
+          v.clinvar_vcv = 'VCV000015161'
+          OR (v.functional_evidence->>'in_vivo') ILIKE '%Bangladesh%'
+          OR EXISTS (
+            SELECT 1 FROM genomics.variant_disease_relationships vdr
+            JOIN genomics.population_studies ps ON ps.entity_id = vdr.disease_id
+            WHERE vdr.variant_id = v.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+          )
+        ) THEN 0 ELSE 1 END,
+        v.gold_stars DESC,
+        v.preferred_name ASC
       LIMIT ${limit}
     `;
   }
 
   let phenotypes: any[] = [];
-  if (shouldFetchPhenotypes && !options.chromosome && !options.significance && !safeReviewStatus) {
+  if (shouldFetchPhenotypes && !options.chromosome && !options.significance && !safeReviewStatus && !options.bangladeshOnly) {
     phenotypes = await sql`
       SELECT p.id, p.hpo_id, p.term, p.definition, 'phenotype' as entity_type,
              (SELECT json_agg(json_build_object('slug', d2.slug, 'name', d2.name))
@@ -621,11 +752,49 @@ export async function searchGenomics(
     `;
   }
 
+  let populationStudies: any[] = [];
+  if (shouldFetchPopulationStudies && !options.chromosome && !options.significance) {
+    populationStudies = await sql`
+      SELECT ps.id, ps.study_code, ps.title, ps.entity_type, ps.entity_id,
+             ps.country, ps.division, ps.district, ps.observation_scope,
+             ps.population_group, ps.cohort_size, ps.affected_count,
+             ps.carrier_count, ps.carrier_frequency, ps.allele_frequency,
+             ps.prevalence_per_100k, ps.uncertainty_note, ps.study_methodology,
+             ps.study_period, ps.review_status, 'population_study' as entity_type,
+             true as has_bangladesh_evidence,
+             d.name as disease_name, d.slug as disease_slug,
+             pub.title as publication_title, pub.pmid as publication_pmid, pub.citation_key
+      FROM genomics.population_studies ps
+      LEFT JOIN genomics.diseases d ON d.id = ps.entity_id
+      LEFT JOIN genomics.publications pub ON pub.id = ps.publication_id
+      WHERE ps.is_published = true
+        AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+        AND ps.review_status != 'quarantined'
+        ${hasQuery ? sql`AND (
+          ps.study_code ILIKE ${q}
+          OR ps.title ILIKE ${q}
+          OR ps.division ILIKE ${q}
+          OR ps.district ILIKE ${q}
+          OR ps.population_group ILIKE ${q}
+          OR ps.study_methodology ILIKE ${q}
+          OR d.name ILIKE ${q}
+          OR pub.citation_key ILIKE ${q}
+        )` : sql``}
+        ${options.division ? sql`AND ps.division = ${options.division}` : sql``}
+        ${options.inheritance ? sql`AND d.inheritance_mode ILIKE ${'%' + options.inheritance + '%'}` : sql``}
+      ORDER BY 
+        CASE WHEN ps.country = 'Bangladesh' THEN 0 ELSE 1 END,
+        ps.cohort_size DESC NULLS LAST
+      LIMIT ${limit}
+    `;
+  }
+
   let publications: any[] = [];
   if (shouldFetchPublications && !options.chromosome && !options.significance && !options.inheritance && !safeReviewStatus && !options.evidenceLevel) {
     publications = await sql`
-      SELECT id, pmid, pmcid, doi, title, authors, journal, pub_year, pub_date,
-             'publication' as entity_type
+      SELECT pub.id, pub.pmid, pub.pmcid, pub.doi, pub.title, pub.authors, pub.journal, pub.pub_year, pub.pub_date,
+             pub.citation_key, 'publication' as entity_type,
+             (pub.citation_key LIKE '%-BD' OR pub.title ILIKE '%Bangladesh%') as has_bangladesh_evidence
       FROM genomics.publications pub
       WHERE COALESCE((to_jsonb(pub)->>'is_published')::boolean, true) = true
         AND COALESCE((to_jsonb(pub)->>'is_quarantined')::boolean, false) = false
@@ -634,18 +803,22 @@ export async function searchGenomics(
           pmid ILIKE ${q}
           OR pmcid ILIKE ${q}
           OR doi ILIKE ${q}
+          OR citation_key ILIKE ${q}
           OR title ILIKE ${q}
           OR authors::text ILIKE ${q}
           OR journal ILIKE ${q}
           OR abstract ILIKE ${q}
         )` : sql``}
-      ORDER BY pub_year DESC NULLS LAST, title ASC
+        ${options.bangladeshOnly ? sql`AND (pub.citation_key LIKE '%-BD' OR pub.title ILIKE '%Bangladesh%')` : sql``}
+      ORDER BY 
+        CASE WHEN (pub.citation_key LIKE '%-BD' OR pub.title ILIKE '%Bangladesh%') THEN 0 ELSE 1 END,
+        pub.pub_year DESC NULLS LAST, title ASC
       LIMIT ${limit}
     `;
   }
 
   // Real facet options from published non-quarantined DB records
-  const [chromRows, inhRows, sigRows, evRows] = await Promise.all([
+  const [chromRows, inhRows, sigRows, evRows, divRows] = await Promise.all([
     sql`
       SELECT DISTINCT chromosome FROM (
         SELECT chromosome FROM genomics.genes WHERE is_published = true AND (is_quarantined IS FALSE OR is_quarantined IS NULL) AND chromosome IS NOT NULL
@@ -656,6 +829,7 @@ export async function searchGenomics(
     sql`SELECT DISTINCT inheritance_mode FROM genomics.diseases WHERE is_published = true AND (is_quarantined IS FALSE OR is_quarantined IS NULL) AND inheritance_mode IS NOT NULL ORDER BY inheritance_mode ASC`,
     sql`SELECT DISTINCT clinical_significance FROM genomics.variants WHERE is_published = true AND (is_quarantined IS FALSE OR is_quarantined IS NULL) AND clinical_significance IS NOT NULL ORDER BY clinical_significance ASC`,
     sql`SELECT DISTINCT evidence_level FROM genomics.disease_gene_relationships WHERE evidence_level IS NOT NULL ORDER BY evidence_level ASC`,
+    sql`SELECT DISTINCT division FROM genomics.population_studies WHERE is_published = true AND (is_quarantined IS FALSE OR is_quarantined IS NULL) AND division IS NOT NULL ORDER BY division ASC`,
   ]);
 
   return {
@@ -665,6 +839,7 @@ export async function searchGenomics(
     genes,
     variants,
     phenotypes,
+    population_studies: populationStudies,
     publications,
     facets: {
       chromosomes: chromRows.map((r: any) => r.chromosome),
@@ -672,8 +847,368 @@ export async function searchGenomics(
       significances: sigRows.map((r: any) => r.clinical_significance),
       evidenceLevels: evRows.map((r: any) => r.evidence_level),
       reviewStatuses: ["approved", "pending_review"],
+      divisions: divRows.map((r: any) => r.division),
     },
-    total: diseases.length + genes.length + variants.length + phenotypes.length + publications.length,
+    total: diseases.length + genes.length + variants.length + phenotypes.length + populationStudies.length + publications.length,
+  };
+}
+
+// ----------------------------------------------------------------------------
+// Autocomplete Suggestions
+// ----------------------------------------------------------------------------
+export interface AutocompleteItem {
+  id: string;
+  category: "diseases" | "genes" | "variants" | "phenotypes" | "population_studies" | "publications";
+  label: string;
+  sublabel: string;
+  badge?: string;
+  url: string;
+  has_bangladesh_evidence: boolean;
+}
+
+export async function getAutocompleteSuggestions(
+  query: string,
+  category: string = "all",
+  limit: number = 8
+): Promise<AutocompleteItem[]> {
+  const sql = getSql();
+  const trimmed = query.trim();
+  if (!trimmed || trimmed.length < 1) return [];
+
+  const q = `%${trimmed}%`;
+  const items: AutocompleteItem[] = [];
+  const searchAll = category === "all";
+
+  // 1. Genes
+  if (searchAll || category === "genes") {
+    const genes = await sql`
+      SELECT g.id, g.symbol, g.name, g.chromosome,
+             EXISTS (
+               SELECT 1 FROM genomics.disease_gene_relationships dgr
+               JOIN genomics.population_studies ps ON ps.entity_id = dgr.disease_id
+               WHERE dgr.gene_id = g.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+                 AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+             ) as has_bd
+      FROM genomics.genes g
+      WHERE g.is_published = true
+        AND (g.is_quarantined IS FALSE OR g.is_quarantined IS NULL)
+        AND g.review_status != 'quarantined'
+        AND (g.symbol ILIKE ${q} OR g.name ILIKE ${q} OR g.hgnc_id ILIKE ${q})
+      ORDER BY 
+        CASE WHEN g.symbol ILIKE ${trimmed} THEN 0
+             WHEN g.symbol ILIKE ${trimmed + '%'} THEN 1
+             ELSE 2 END,
+        has_bd DESC,
+        g.symbol ASC
+      LIMIT ${searchAll ? 3 : limit}
+    `;
+    for (const g of genes) {
+      items.push({
+        id: g.id,
+        category: "genes",
+        label: g.symbol,
+        sublabel: `${g.name} · Chr ${g.chromosome || "?"}`,
+        badge: g.chromosome ? `Chr ${g.chromosome}` : undefined,
+        url: `/genomics/genes/${encodeURIComponent(g.symbol)}`,
+        has_bangladesh_evidence: Boolean(g.has_bd),
+      });
+    }
+  }
+
+  // 2. Diseases
+  if (searchAll || category === "diseases") {
+    const diseases = await sql`
+      SELECT d.id, d.slug, d.name, d.omim_id, d.mondo_id, d.inheritance_mode,
+             EXISTS (
+               SELECT 1 FROM genomics.population_studies ps
+               WHERE ps.entity_id = d.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+                 AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+             ) as has_bd
+      FROM genomics.diseases d
+      WHERE d.is_published = true
+        AND (d.is_quarantined IS FALSE OR d.is_quarantined IS NULL)
+        AND d.review_status != 'quarantined'
+        AND (d.name ILIKE ${q} OR d.slug ILIKE ${q} OR d.omim_id ILIKE ${q} OR d.mondo_id ILIKE ${q})
+      ORDER BY 
+        CASE WHEN d.name ILIKE ${trimmed} THEN 0
+             WHEN d.name ILIKE ${trimmed + '%'} THEN 1
+             ELSE 2 END,
+        has_bd DESC,
+        d.name ASC
+      LIMIT ${searchAll ? 3 : limit}
+    `;
+    for (const d of diseases) {
+      items.push({
+        id: d.id,
+        category: "diseases",
+        label: d.name,
+        sublabel: [d.inheritance_mode, d.omim_id ? `OMIM:${d.omim_id}` : null, d.mondo_id ? `MONDO:${d.mondo_id}` : null].filter(Boolean).join(" · "),
+        badge: d.inheritance_mode || undefined,
+        url: `/genomics/diseases/${encodeURIComponent(d.slug)}`,
+        has_bangladesh_evidence: Boolean(d.has_bd),
+      });
+    }
+  }
+
+  // 3. Variants
+  if (searchAll || category === "variants") {
+    const variants = await sql`
+      SELECT v.id, v.preferred_name, v.clinvar_vcv, v.clinical_significance, v.gold_stars,
+             (
+               v.clinvar_vcv = 'VCV000015161'
+               OR (v.functional_evidence->>'in_vivo') ILIKE '%Bangladesh%'
+               OR EXISTS (
+                 SELECT 1 FROM genomics.variant_disease_relationships vdr
+                 JOIN genomics.population_studies ps ON ps.entity_id = vdr.disease_id
+                 WHERE vdr.variant_id = v.id AND ps.country = 'Bangladesh' AND ps.is_published = true
+                   AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+               )
+             ) as has_bd
+      FROM genomics.variants v
+      WHERE v.is_published = true
+        AND (v.is_quarantined IS FALSE OR v.is_quarantined IS NULL)
+        AND v.review_status != 'quarantined'
+        AND (
+          v.preferred_name ILIKE ${q}
+          OR v.clinvar_vcv ILIKE ${q}
+          OR v.dbsnp_id ILIKE ${q}
+          OR v.hgvs_cdna ILIKE ${q}
+          OR v.hgvs_protein ILIKE ${q}
+        )
+      ORDER BY 
+        has_bd DESC,
+        v.gold_stars DESC,
+        v.preferred_name ASC
+      LIMIT ${searchAll ? 3 : limit}
+    `;
+    for (const v of variants) {
+      items.push({
+        id: v.id,
+        category: "variants",
+        label: v.preferred_name || v.clinvar_vcv,
+        sublabel: [v.clinical_significance, v.clinvar_vcv ? `VCV:${v.clinvar_vcv}` : null].filter(Boolean).join(" · "),
+        badge: v.clinical_significance || undefined,
+        url: `/genomics/variants/${encodeURIComponent(v.clinvar_vcv || v.id)}`,
+        has_bangladesh_evidence: Boolean(v.has_bd),
+      });
+    }
+  }
+
+  // 4. Population Studies
+  if (searchAll || category === "population_studies") {
+    const popStudies = await sql`
+      SELECT ps.id, ps.study_code, ps.title, ps.division, ps.cohort_size, ps.carrier_frequency,
+             ps.country, true as has_bd
+      FROM genomics.population_studies ps
+      WHERE ps.is_published = true
+        AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+        AND ps.review_status != 'quarantined'
+        AND (
+          ps.study_code ILIKE ${q}
+          OR ps.title ILIKE ${q}
+          OR ps.division ILIKE ${q}
+          OR ps.district ILIKE ${q}
+          OR ps.country ILIKE ${q}
+        )
+      ORDER BY 
+        CASE WHEN ps.country = 'Bangladesh' THEN 0 ELSE 1 END,
+        ps.cohort_size DESC NULLS LAST
+      LIMIT ${searchAll ? 3 : limit}
+    `;
+    for (const ps of popStudies) {
+      const freqLabel = ps.carrier_frequency != null ? `Carrier: ${(Number(ps.carrier_frequency) * 100).toFixed(1)}%` : `N=${ps.cohort_size}`;
+      items.push({
+        id: ps.id,
+        category: "population_studies",
+        label: ps.study_code,
+        sublabel: `${ps.title} · ${ps.division ? `${ps.division} Div` : "National"} (${freqLabel})`,
+        badge: ps.division || "BD National",
+        url: `/genomics/population-studies/${encodeURIComponent(ps.study_code)}`,
+        has_bangladesh_evidence: true,
+      });
+    }
+  }
+
+  // 5. Phenotypes
+  if (searchAll || category === "phenotypes") {
+    const phenotypes = await sql`
+      SELECT p.id, p.hpo_id, p.term
+      FROM genomics.phenotypes p
+      WHERE COALESCE((to_jsonb(p)->>'is_published')::boolean, true) = true
+        AND COALESCE((to_jsonb(p)->>'is_quarantined')::boolean, false) = false
+        AND (p.hpo_id ILIKE ${q} OR p.term ILIKE ${q})
+      ORDER BY p.term ASC
+      LIMIT ${searchAll ? 2 : limit}
+    `;
+    for (const p of phenotypes) {
+      items.push({
+        id: p.id,
+        category: "phenotypes",
+        label: p.term,
+        sublabel: p.hpo_id,
+        badge: p.hpo_id,
+        url: `/genomics/search?category=phenotypes&q=${encodeURIComponent(p.hpo_id)}`,
+        has_bangladesh_evidence: false,
+      });
+    }
+  }
+
+  // 6. Publications
+  if (searchAll || category === "publications") {
+    const publications = await sql`
+      SELECT pub.id, pub.pmid, pub.citation_key, pub.title, pub.journal, pub.pub_year,
+             (pub.citation_key LIKE '%-BD' OR pub.title ILIKE '%Bangladesh%') as has_bd
+      FROM genomics.publications pub
+      WHERE COALESCE((to_jsonb(pub)->>'is_published')::boolean, true) = true
+        AND COALESCE((to_jsonb(pub)->>'is_quarantined')::boolean, false) = false
+        AND COALESCE(to_jsonb(pub)->>'review_status', 'published') != 'quarantined'
+        AND (pub.title ILIKE ${q} OR pub.pmid ILIKE ${q} OR pub.citation_key ILIKE ${q} OR pub.journal ILIKE ${q})
+      ORDER BY 
+        has_bd DESC,
+        pub.pub_year DESC NULLS LAST
+      LIMIT ${searchAll ? 2 : limit}
+    `;
+    for (const pub of publications) {
+      items.push({
+        id: pub.id,
+        category: "publications",
+        label: pub.citation_key || (pub.pmid ? `PMID:${pub.pmid}` : pub.title.slice(0, 50)),
+        sublabel: `${pub.title} (${pub.journal || ""} ${pub.pub_year || ""})`,
+        badge: pub.pub_year ? String(pub.pub_year) : undefined,
+        url: `/genomics/research?search=${encodeURIComponent(pub.pmid || pub.citation_key || pub.title)}`,
+        has_bangladesh_evidence: Boolean(pub.has_bd),
+      });
+    }
+  }
+
+  return items.sort((a, b) => {
+    if (a.has_bangladesh_evidence && !b.has_bangladesh_evidence) return -1;
+    if (!a.has_bangladesh_evidence && b.has_bangladesh_evidence) return 1;
+    return 0;
+  }).slice(0, limit);
+}
+
+// ----------------------------------------------------------------------------
+// Population Studies
+// ----------------------------------------------------------------------------
+export async function getPopulationStudies(options: {
+  page?: number | undefined;
+  limit?: number | undefined;
+  search?: string | undefined;
+  division?: string | undefined;
+  country?: string | undefined;
+  scope?: string | undefined;
+} = {}) {
+  const sql = getSql();
+  const page = Math.max(1, options.page || 1);
+  const limit = Math.min(100, Math.max(1, options.limit || 20));
+  const offset = (page - 1) * limit;
+
+  let baseQuery = sql`
+    SELECT ps.*,
+           d.name as disease_name, d.slug as disease_slug,
+           pub.title as publication_title, pub.pmid as publication_pmid, pub.citation_key,
+           true as has_bangladesh_evidence
+    FROM genomics.population_studies ps
+    LEFT JOIN genomics.diseases d ON d.id = ps.entity_id
+    LEFT JOIN genomics.publications pub ON pub.id = ps.publication_id
+    WHERE ps.is_published = true
+      AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+      AND ps.review_status != 'quarantined'
+  `;
+
+  if (options.search) {
+    const s = `%${options.search}%`;
+    baseQuery = sql`
+      ${baseQuery}
+      AND (
+        ps.study_code ILIKE ${s}
+        OR ps.title ILIKE ${s}
+        OR ps.division ILIKE ${s}
+        OR ps.district ILIKE ${s}
+        OR ps.study_methodology ILIKE ${s}
+        OR d.name ILIKE ${s}
+      )
+    `;
+  }
+
+  if (options.division) {
+    baseQuery = sql`
+      ${baseQuery}
+      AND ps.division = ${options.division}
+    `;
+  }
+
+  if (options.scope) {
+    baseQuery = sql`
+      ${baseQuery}
+      AND ps.observation_scope = ${options.scope}
+    `;
+  }
+
+  const rows = await sql`
+    ${baseQuery}
+    ORDER BY 
+      CASE WHEN ps.country = 'Bangladesh' THEN 0 ELSE 1 END,
+      ps.cohort_size DESC NULLS LAST
+    LIMIT ${limit} OFFSET ${offset}
+  `;
+
+  const [totalRow] = await sql`
+    SELECT count(*)::int as total
+    FROM genomics.population_studies ps
+    LEFT JOIN genomics.diseases d ON d.id = ps.entity_id
+    WHERE ps.is_published = true
+      AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+      AND ps.review_status != 'quarantined'
+      ${options.search ? sql`AND (ps.study_code ILIKE ${'%' + options.search + '%'} OR ps.title ILIKE ${'%' + options.search + '%'} OR ps.division ILIKE ${'%' + options.search + '%'} OR d.name ILIKE ${'%' + options.search + '%'})` : sql``}
+      ${options.division ? sql`AND ps.division = ${options.division}` : sql``}
+      ${options.scope ? sql`AND ps.observation_scope = ${options.scope}` : sql``}
+  `;
+
+  const total = Number((totalRow as any)?.total || 0);
+
+  return {
+    items: rows as any[],
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+  };
+}
+
+export async function getPopulationStudyByCodeOrId(codeOrId: string) {
+  const sql = getSql();
+  const [study] = await sql`
+    SELECT ps.*,
+           d.name as disease_name, d.slug as disease_slug, d.inheritance_mode as disease_inheritance,
+           pub.title as publication_title, pub.pmid as publication_pmid, pub.citation_key,
+           pub.journal as publication_journal, pub.pub_year as publication_year, pub.authors as publication_authors
+    FROM genomics.population_studies ps
+    LEFT JOIN genomics.diseases d ON d.id = ps.entity_id
+    LEFT JOIN genomics.publications pub ON pub.id = ps.publication_id
+    WHERE (ps.id::text = ${codeOrId} OR ps.study_code = ${codeOrId})
+      AND ps.is_published = true
+      AND (ps.is_quarantined IS FALSE OR ps.is_quarantined IS NULL)
+      AND ps.review_status != 'quarantined'
+    LIMIT 1
+  `;
+  if (!study) return null;
+
+  const relatedStudies = await sql`
+    SELECT ps2.study_code, ps2.title, ps2.division, ps2.cohort_size, ps2.carrier_frequency, ps2.prevalence_per_100k
+    FROM genomics.population_studies ps2
+    WHERE ps2.entity_id = ${(study as any).entity_id}
+      AND ps2.id != ${(study as any).id}
+      AND ps2.is_published = true
+      AND (ps2.is_quarantined IS FALSE OR ps2.is_quarantined IS NULL)
+      AND ps2.review_status != 'quarantined'
+    ORDER BY ps2.cohort_size DESC
+  `;
+
+  return {
+    ...(study as any),
+    relatedStudies: relatedStudies as any[],
   };
 }
 
@@ -1406,6 +1941,20 @@ export async function exportPublicGenomicsRecords(options: {
       clinical_significance: "",
       review_status: "published",
       hgvs_or_accession: p.hpo_id,
+    });
+  }
+
+  for (const ps of (results.population_studies || [])) {
+    rows.push({
+      entity_type: "population_study",
+      id: ps.id,
+      identifier: ps.study_code,
+      name_or_symbol: ps.title,
+      secondary_info: `${ps.division || "National"} · N=${ps.cohort_size} · Carrier: ${ps.carrier_frequency ? (Number(ps.carrier_frequency) * 100).toFixed(1) + '%' : 'N/A'}`,
+      chromosome: "",
+      clinical_significance: ps.prevalence_per_100k ? `Prevalence: ${ps.prevalence_per_100k}/100k` : "",
+      review_status: ps.review_status,
+      hgvs_or_accession: ps.study_code,
     });
   }
 

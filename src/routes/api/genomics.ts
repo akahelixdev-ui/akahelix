@@ -11,6 +11,9 @@ import {
   getVariantByIdOrVcv,
   searchGenomics,
   getResearchPublications,
+  getAutocompleteSuggestions,
+  getPopulationStudies,
+  getPopulationStudyByCodeOrId,
   createScientificReview,
   ReviewValidationError,
   getAdminGenomicsOverview,
@@ -110,6 +113,8 @@ export const Route = createFileRoute("/api/genomics")({
             const inheritance = url.searchParams.get("inheritance") || undefined;
             const evidenceLevel = url.searchParams.get("evidenceLevel") || undefined;
             const reviewStatus = url.searchParams.get("reviewStatus") || undefined;
+            const division = url.searchParams.get("division") || undefined;
+            const bangladeshOnly = url.searchParams.get("bangladeshOnly") === "true";
             const res = await searchGenomics(q, {
               category,
               significance,
@@ -117,8 +122,36 @@ export const Route = createFileRoute("/api/genomics")({
               inheritance,
               evidenceLevel,
               reviewStatus,
+              division,
+              bangladeshOnly,
             });
             return Response.json(res);
+          }
+
+          if (action === "autocomplete") {
+            const q = url.searchParams.get("q") || "";
+            const category = url.searchParams.get("category") || "all";
+            const limit = parseInt(url.searchParams.get("limit") || "8", 10);
+            const items = await getAutocompleteSuggestions(q, category, limit);
+            return Response.json({ items });
+          }
+
+          if (action === "population_studies") {
+            const page = parseInt(url.searchParams.get("page") || "1", 10);
+            const limit = parseInt(url.searchParams.get("limit") || "20", 10);
+            const search = url.searchParams.get("search") || undefined;
+            const division = url.searchParams.get("division") || undefined;
+            const scope = url.searchParams.get("scope") || undefined;
+            const res = await getPopulationStudies({ page, limit, search, division, scope });
+            return Response.json(res);
+          }
+
+          if (action === "population_study") {
+            const id = url.searchParams.get("id");
+            if (!id) return Response.json({ error: "Missing 'id' parameter" }, { status: 400 });
+            const item = await getPopulationStudyByCodeOrId(id);
+            if (!item) return Response.json({ error: "Population study not found or unpublished" }, { status: 404 });
+            return Response.json(item);
           }
 
           if (action === "analytics") {

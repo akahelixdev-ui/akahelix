@@ -305,104 +305,109 @@ export function GenomicsVisualizations({ analytics }: { analytics: GenomicsAnaly
       </div>
 
       {/* 2. Chromosome Distribution, Clinical Classification Stats & Publication Trends */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-px border border-border bg-rule">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chromosome Distribution SVG Chart */}
-        <div className="bg-paper p-6">
-          <span className="label-mono text-muted-foreground block">
-            C—01 / Genomic Loci Distribution
-          </span>
-          <h3 className="font-display text-lg tracking-tight text-foreground mt-1 mb-4">
-            Chromosome Distribution
-          </h3>
-          {chromosomeDistribution.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No chromosome records available.</p>
-          ) : (
-            <div className="space-y-2.5">
-              {chromosomeDistribution.map((row) => (
-                <div key={row.chromosome} className="space-y-1">
-                  <div className="flex items-center justify-between label-mono text-[11px]">
-                    <span className="text-foreground font-semibold">Chr {row.chromosome}</span>
-                    <span className="text-muted-foreground">
-                      {row.genesCount}G · {row.variantsCount}V
-                    </span>
+        <div className="bg-paper border border-border rounded-[4px] p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <span className="label-mono text-muted-foreground block text-[10px] uppercase">
+              C—01 / Genomic Loci Distribution
+            </span>
+            <h3 className="font-bold text-base text-foreground mt-1 mb-4">
+              Chromosome Distribution
+            </h3>
+            {chromosomeDistribution.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No chromosome records available.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {chromosomeDistribution.map((row) => (
+                  <div key={row.chromosome} className="space-y-1">
+                    <div className="flex items-center justify-between label-mono text-[11px]">
+                      <span className="text-foreground font-semibold">Chr {row.chromosome}</span>
+                      <span className="text-muted-foreground">
+                        {row.genesCount}G · {row.variantsCount}V
+                      </span>
+                    </div>
+                    <svg
+                      viewBox="0 0 240 12"
+                      className="w-full h-3 overflow-visible"
+                      role="img"
+                      aria-label={`Chromosome ${row.chromosome}: ${row.genesCount} genes, ${row.variantsCount} variants`}
+                    >
+                      <rect x="0" y="0" width="240" height="5" fill="#f1f5f9" rx="1" />
+                      <rect
+                        x="0"
+                        y="0"
+                        width={Math.max(4, (row.variantsCount / maxChromCount) * 240)}
+                        height="5"
+                        fill="#1946f7"
+                        rx="1"
+                      />
+                      <rect x="0" y="7" width="240" height="4" fill="#f1f5f9" rx="1" />
+                      <rect
+                        x="0"
+                        y="7"
+                        width={Math.max(4, (row.genesCount / maxChromCount) * 240)}
+                        height="4"
+                        fill="#0f172a"
+                        rx="1"
+                      />
+                    </svg>
                   </div>
-                  <svg
-                    viewBox="0 0 240 12"
-                    className="w-full h-3 overflow-visible"
-                    role="img"
-                    aria-label={`Chromosome ${row.chromosome}: ${row.genesCount} genes, ${row.variantsCount} variants`}
-                  >
-                    <rect x="0" y="0" width="240" height="5" fill="#f3f4f6" rx="1" />
-                    <rect
-                      x="0"
-                      y="0"
-                      width={Math.max(4, (row.variantsCount / maxChromCount) * 240)}
-                      height="5"
-                      fill="#1946f7"
-                      rx="1"
-                    />
-                    <rect x="0" y="7" width="240" height="4" fill="#f3f4f6" rx="1" />
-                    <rect
-                      x="0"
-                      y="7"
-                      width={Math.max(4, (row.genesCount / maxChromCount) * 240)}
-                      height="4"
-                      fill="#0f172a"
-                      rx="1"
-                    />
-                  </svg>
-                </div>
-              ))}
-              <div className="pt-2 flex items-center gap-4 label-mono text-[10px] text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block w-2.5 h-2 bg-blue" /> Variants
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block w-2.5 h-2 bg-foreground" /> Genes
-                </span>
+                ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+
+          <div className="pt-4 mt-4 border-t border-border flex items-center gap-4 label-mono text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block w-2.5 h-2 bg-blue rounded-xs" /> Variants
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block w-2.5 h-2 bg-foreground rounded-xs" /> Genes
+            </span>
+          </div>
         </div>
 
         {/* Clinical Classification Statistics */}
-        <div className="bg-paper p-6">
-          <span className="label-mono text-muted-foreground block">
-            C—02 / ACMG-Guided Assertions
-          </span>
-          <h3 className="font-display text-lg tracking-tight text-foreground mt-1 mb-4">
-            Clinical Classification Stats
-          </h3>
-          <div className="space-y-3">
-            {classificationStats.bySignificance.map((item) => {
-              const pct = Math.round((Number(item.count) / totalVariantsForStats) * 100);
-              return (
-                <div key={item.label} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs font-sans">
-                    <span className="text-foreground truncate pr-2">{item.label}</span>
-                    <span className="font-mono text-muted-foreground shrink-0">
-                      {item.count} ({pct}%)
-                    </span>
+        <div className="bg-paper border border-border rounded-[4px] p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <span className="label-mono text-muted-foreground block text-[10px] uppercase">
+              C—02 / ACMG-Guided Assertions
+            </span>
+            <h3 className="font-bold text-base text-foreground mt-1 mb-4">
+              Clinical Classification Stats
+            </h3>
+            <div className="space-y-3">
+              {classificationStats.bySignificance.map((item) => {
+                const pct = Math.round((Number(item.count) / totalVariantsForStats) * 100);
+                return (
+                  <div key={item.label} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs font-sans">
+                      <span className="text-foreground truncate pr-2 font-medium">{item.label}</span>
+                      <span className="font-mono text-muted-foreground shrink-0 text-[11px]">
+                        {item.count} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-muted rounded-[2px] overflow-hidden">
+                      <div className="h-full bg-blue" style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
-                  <div className="w-full h-1.5 bg-mist rounded-[1px] overflow-hidden">
-                    <div className="h-full bg-blue" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           <div className="mt-6 pt-4 border-t border-border">
-            <span className="label-mono text-[10px] text-muted-foreground block mb-2">
+            <span className="label-mono text-[10px] text-muted-foreground block mb-2 uppercase">
               Scientific Curation Status (Public)
             </span>
             <div className="grid grid-cols-2 gap-2">
               {classificationStats.byReviewStatus.map((r) => (
-                <div key={r.status} className="p-2.5 border border-border bg-mist/20 rounded-[2px]">
-                  <span className="label-mono text-[10px] text-muted-foreground block">
-                    {r.status}
+                <div key={r.status} className="p-2.5 border border-border bg-muted/30 rounded-[3px]">
+                  <span className="label-mono text-[10px] text-muted-foreground block uppercase">
+                    {r.status.replace(/_/g, " ")}
                   </span>
-                  <span className="numeral text-xl text-foreground">{r.count}</span>
+                  <span className="font-mono text-xl font-bold text-foreground">{r.count}</span>
                 </div>
               ))}
             </div>
@@ -410,71 +415,73 @@ export function GenomicsVisualizations({ analytics }: { analytics: GenomicsAnaly
         </div>
 
         {/* Publication Trends SVG Chart */}
-        <div className="bg-paper p-6">
-          <span className="label-mono text-muted-foreground block">
-            C—03 / Peer-Reviewed Evidence
-          </span>
-          <h3 className="font-display text-lg tracking-tight text-foreground mt-1 mb-4">
-            Publication Trends
-          </h3>
-          {publicationTrends.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No dated publications recorded.</p>
-          ) : (
-            <div>
-              <svg
-                viewBox="0 0 280 140"
-                className="w-full h-36 border-b border-border"
-                role="img"
-                aria-label="Publication counts by year"
-              >
-                {publicationTrends.map((pt, idx) => {
-                  const barWidth = Math.min(32, Math.floor(240 / publicationTrends.length) - 6);
-                  const step = 260 / publicationTrends.length;
-                  const x = 14 + idx * step;
-                  const h = Math.max(8, (Number(pt.count) / maxPubCount) * 100);
-                  const y = 115 - h;
-                  return (
-                    <g key={pt.year}>
-                      <rect x={x} y={y} width={barWidth} height={h} fill="#1946f7" rx="1" />
-                      <text
-                        x={x + barWidth / 2}
-                        y={y - 4}
-                        textAnchor="middle"
-                        fontSize="9"
-                        fill="#0f172a"
-                        fontFamily="monospace"
-                      >
-                        {pt.count}
-                      </text>
-                      <text
-                        x={x + barWidth / 2}
-                        y="132"
-                        textAnchor="middle"
-                        fontSize="9"
-                        fill="#64748b"
-                        fontFamily="monospace"
-                      >
-                        {pt.year}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-              <p className="text-[11px] text-muted-foreground font-sans mt-3">
-                Counts reflect PubMed-indexed citations linked in PostgreSQL `genomics.publications`.
-              </p>
-            </div>
-          )}
+        <div className="bg-paper border border-border rounded-[4px] p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <span className="label-mono text-muted-foreground block text-[10px] uppercase">
+              C—03 / Peer-Reviewed Evidence
+            </span>
+            <h3 className="font-bold text-base text-foreground mt-1 mb-4">
+              Publication Trends
+            </h3>
+            {publicationTrends.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No dated publications recorded.</p>
+            ) : (
+              <div>
+                <svg
+                  viewBox="0 0 280 140"
+                  className="w-full h-36 border-b border-border"
+                  role="img"
+                  aria-label="Publication counts by year"
+                >
+                  {publicationTrends.map((pt, idx) => {
+                    const barWidth = Math.min(32, Math.floor(240 / publicationTrends.length) - 6);
+                    const step = 260 / publicationTrends.length;
+                    const x = 14 + idx * step;
+                    const h = Math.max(8, (Number(pt.count) / maxPubCount) * 100);
+                    const y = 115 - h;
+                    return (
+                      <g key={pt.year}>
+                        <rect x={x} y={y} width={barWidth} height={h} fill="#1946f7" rx="1" />
+                        <text
+                          x={x + barWidth / 2}
+                          y={y - 4}
+                          textAnchor="middle"
+                          fontSize="9"
+                          fill="#0f172a"
+                          fontFamily="monospace"
+                        >
+                          {pt.count}
+                        </text>
+                        <text
+                          x={x + barWidth / 2}
+                          y="132"
+                          textAnchor="middle"
+                          fontSize="9"
+                          fill="#64748b"
+                          fontFamily="monospace"
+                        >
+                          {pt.year}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+                <p className="text-[11px] text-muted-foreground font-sans mt-3">
+                  Indexed benchmark citations linked across clinical cohorts.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* 3. Scientific Provenance, Retrieval Dates & Classification History */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-px border border-border bg-rule">
-        <div className="lg:col-span-6 bg-paper p-6">
-          <span className="label-mono text-muted-foreground block">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-paper border border-border rounded-[4px] p-6 shadow-xs">
+          <span className="label-mono text-muted-foreground block text-[10px] uppercase">
             P—01 / Authoritative Sources & Retrieval Dates
           </span>
-          <h3 className="font-display text-lg tracking-tight text-foreground mt-1 mb-4">
+          <h3 className="font-bold text-base text-foreground mt-1 mb-4">
             Data Source Provenance
           </h3>
           <div className="overflow-x-auto">
@@ -489,9 +496,9 @@ export function GenomicsVisualizations({ analytics }: { analytics: GenomicsAnaly
               </thead>
               <tbody className="divide-y divide-border/60 text-xs font-sans">
                 {provenanceSources.map((src) => (
-                  <tr key={src.id}>
+                  <tr key={src.id} className="hover:bg-muted/20 transition-colors">
                     <td className="py-2.5 pr-3 font-medium text-foreground">{src.name}</td>
-                    <td className="py-2.5 pr-3 font-mono text-[11px] text-blue">
+                    <td className="py-2.5 pr-3 font-mono text-[11px] text-blue font-semibold">
                       {src.version_tag || "Active API"}
                     </td>
                     <td className="py-2.5 pr-3 font-mono text-[11px] text-muted-foreground">
@@ -507,11 +514,11 @@ export function GenomicsVisualizations({ analytics }: { analytics: GenomicsAnaly
           </div>
         </div>
 
-        <div className="lg:col-span-6 bg-paper p-6">
-          <span className="label-mono text-muted-foreground block">
+        <div className="bg-paper border border-border rounded-[4px] p-6 shadow-xs">
+          <span className="label-mono text-muted-foreground block text-[10px] uppercase">
             P—02 / ClinVar Classification Shifts
           </span>
-          <h3 className="font-display text-lg tracking-tight text-foreground mt-1 mb-4">
+          <h3 className="font-bold text-base text-foreground mt-1 mb-4">
             Classification History Ledger
           </h3>
           {recentClassificationHistory.length === 0 ? (
@@ -523,13 +530,13 @@ export function GenomicsVisualizations({ analytics }: { analytics: GenomicsAnaly
               {recentClassificationHistory.map((ch) => (
                 <div
                   key={ch.id}
-                  className="p-3 border border-border bg-mist/15 rounded-[2px] text-xs"
+                  className="p-3 border border-border bg-muted/20 rounded-[3px] text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <Link
                       to="/genomics/variants/$id"
                       params={{ id: ch.clinvar_vcv }}
-                      className="font-mono font-semibold text-blue hover:underline"
+                      className="font-mono font-bold text-blue hover:underline"
                     >
                       {ch.clinvar_vcv}
                     </Link>
@@ -541,7 +548,7 @@ export function GenomicsVisualizations({ analytics }: { analytics: GenomicsAnaly
                     <span className="text-muted-foreground">
                       {ch.previous_classification || "Initial"}
                     </span>{" "}
-                    → <span className="font-medium">{ch.new_classification || "Updated"}</span>
+                    → <span className="font-semibold text-foreground">{ch.new_classification || "Updated"}</span>
                   </div>
                   {ch.change_summary && (
                     <div className="mt-1 text-[11px] text-muted-foreground line-clamp-1">

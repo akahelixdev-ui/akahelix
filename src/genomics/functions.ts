@@ -10,6 +10,9 @@ import {
   getVariantByIdOrVcv,
   searchGenomics,
   getResearchPublications,
+  getAutocompleteSuggestions,
+  getPopulationStudies,
+  getPopulationStudyByCodeOrId,
   type SearchCategory,
 } from "./db/client";
 
@@ -92,6 +95,8 @@ export const searchGenomicsFn = createServerFn({ method: "GET" })
       inheritance?: string | undefined;
       evidenceLevel?: string | undefined;
       reviewStatus?: string | undefined;
+      division?: string | undefined;
+      bangladeshOnly?: boolean | undefined;
       limit?: number | undefined;
     }) => d
   )
@@ -103,8 +108,41 @@ export const searchGenomicsFn = createServerFn({ method: "GET" })
       inheritance: data.inheritance,
       evidenceLevel: data.evidenceLevel,
       reviewStatus: data.reviewStatus,
+      division: data.division,
+      bangladeshOnly: data.bangladeshOnly,
       limit: data.limit,
     });
+  });
+
+export const autocompleteGenomicsFn = createServerFn({ method: "GET" })
+  .validator((d: { q: string; category?: string | undefined; limit?: number | undefined }) => d)
+  .handler(async ({ data }) => {
+    return await getAutocompleteSuggestions(data.q, data.category, data.limit);
+  });
+
+export const getPopulationStudiesFn = createServerFn({ method: "GET" })
+  .validator(
+    (d: {
+      page?: number | undefined;
+      limit?: number | undefined;
+      search?: string | undefined;
+      division?: string | undefined;
+      country?: string | undefined;
+      scope?: string | undefined;
+    } | undefined) => d || {}
+  )
+  .handler(async ({ data }) => {
+    return await getPopulationStudies(data);
+  });
+
+export const getPopulationStudyDetailFn = createServerFn({ method: "GET" })
+  .validator((codeOrId: string) => codeOrId)
+  .handler(async ({ data }) => {
+    const study = await getPopulationStudyByCodeOrId(data);
+    if (!study) {
+      throw new Response("Population study record not found or unpublished", { status: 404 });
+    }
+    return study;
   });
 
 export const getResearchPublicationsFn = createServerFn({ method: "GET" })

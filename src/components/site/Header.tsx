@@ -23,8 +23,9 @@ export function Header() {
 
   useMotionValueEvent(scrollY, "change", (v) => {
     const prev = scrollY.getPrevious() ?? 0;
+    const isGenomics = pathname.startsWith("/genomics");
     setScrolled(v > 24);
-    setHidden(v > 320 && v > prev && !open);
+    setHidden(!isGenomics && v > 320 && v > prev && !open);
   });
 
   useEffect(() => setOpen(false), [pathname]);

@@ -12,6 +12,7 @@ import {
   CurationStatusBadge,
   ProvenanceStrip,
   ResearchUseDisclaimer,
+  BangladeshEvidenceBadge,
 } from "@/genomics/components/GenomicsBadges";
 import { getDiseaseDetailFn } from "@/genomics/functions";
 import { Chip, SectionLabel } from "@/components/site/Section";
@@ -49,9 +50,10 @@ function DiseaseDetailPage() {
   const variants: any[] = disease.variants || [];
   const phenotypes: any[] = disease.phenotypes || [];
   const publications: any[] = disease.publications || [];
+  const populationStudies: any[] = disease.population_studies || [];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground pt-14 md:pt-16">
       <GenomicsHeader />
 
       <main className="container-x py-8 md:py-10">
@@ -81,6 +83,9 @@ function DiseaseDetailPage() {
                 <Chip>Disease Profile</Chip>
                 <CurationStatusBadge status={disease.review_status} />
                 <InheritanceBadge mode={disease.inheritance_mode} />
+                {(populationStudies.length > 0 || disease.has_bangladesh_evidence) && (
+                  <BangladeshEvidenceBadge />
+                )}
                 {disease.orpha_code && (
                   <span className="label-mono text-[10px] bg-mist border border-border px-2 py-0.5 rounded-[2px] text-muted-foreground">
                     ORPHA: {disease.orpha_code}
@@ -326,10 +331,64 @@ function DiseaseDetailPage() {
           )}
         </section>
 
-        {/* Section 4: Literature */}
+        {/* Section 4: Population Studies & Regional Epidemiology */}
+        {populationStudies.length > 0 && (
+          <section className="mb-20">
+            <div className="flex items-center gap-2 mb-4">
+              <SectionLabel n="04">Bangladesh Population Studies & Regional Epidemiology</SectionLabel>
+              <BangladeshEvidenceBadge />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {populationStudies.map((ps) => (
+                <div
+                  key={ps.id || ps.study_code}
+                  className="bg-paper border border-border p-5 rounded flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-mono text-muted-foreground mb-2">
+                      <span className="font-semibold text-foreground">{ps.division || "National"}</span>
+                      {ps.carrier_frequency !== null && ps.carrier_frequency !== undefined && (
+                        <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">
+                          {(Number(ps.carrier_frequency) * 100).toFixed(1)}% carrier
+                        </span>
+                      )}
+                    </div>
+                    <Link
+                      to="/genomics/population-studies/$id"
+                      params={{ id: ps.study_code || String(ps.id) }}
+                      className="font-display font-medium text-base text-foreground hover:text-blue transition-colors line-clamp-2 inline-flex items-center gap-1"
+                    >
+                      <span>{ps.title}</span>
+                      <ArrowUpRight size={14} className="shrink-0" />
+                    </Link>
+                    {ps.observation_scope && (
+                      <div className="text-[11px] font-mono text-muted-foreground mt-2">
+                        Scope: {ps.observation_scope} {ps.cohort_size ? `(N=${Number(ps.cohort_size).toLocaleString()})` : ""}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs">
+                    <span className="font-mono text-muted-foreground">{ps.study_code}</span>
+                    <Link
+                      to="/genomics/population-studies/$id"
+                      params={{ id: ps.study_code || String(ps.id) }}
+                      className="text-blue hover:underline font-mono text-[11px] inline-flex items-center gap-0.5"
+                    >
+                      View Study <ArrowUpRight size={10} />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Section 5: Literature */}
         {publications.length > 0 && (
           <section className="mb-20">
-            <SectionLabel n="04">Benchmark Literature Citations</SectionLabel>
+            <SectionLabel n={populationStudies.length > 0 ? "05" : "04"}>Benchmark Literature Citations</SectionLabel>
 
             <ul className="border-t border-border divide-y divide-border">
               {publications.map((pub) => (

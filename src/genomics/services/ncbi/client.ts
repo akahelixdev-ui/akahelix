@@ -313,18 +313,74 @@ export class NcbiClient {
     const loc = variation.variation_loc?.find((l: any) => l.assembly_name === "GRCh38") || variation.variation_loc?.[0] || {};
     const dbSnpRef = variation.variation_xrefs?.find((x: any) => x.db_source === "dbSNP");
 
+    // Molecular nomenclature extraction
+    let refAllele: string | null = null;
+    let altAllele: string | null = null;
+
+    if (variation.canonical_spdi && typeof variation.canonical_spdi === "string") {
+      const parts = variation.canonical_spdi.split(":");
+      if (parts.length >= 4) {
+        refAllele = parts[2] || null;
+        altAllele = parts[3] || null;
+      }
+    }
+
+    if ((!refAllele || !altAllele) && variation.cdna_change) {
+      const cdnaMatch = String(variation.cdna_change).match(/([A-Za-z]+)>([A-Za-z]+)/);
+      if (cdnaMatch && cdnaMatch[1] && cdnaMatch[2]) {
+        refAllele = cdnaMatch[1].toUpperCase();
+        altAllele = cdnaMatch[2].toUpperCase();
+      }
+    }
+
+    if (!refAllele && loc.ref) refAllele = String(loc.ref).trim() || null;
+    if (!altAllele && loc.alt) altAllele = String(loc.alt).trim() || null;
+
+    // Disease mechanism-specific nomenclature for repeat expansions and CNVs
+    const rawType = String(variation.variant_type || data.obj_type || "single nucleotide variant").trim();
+    const normalizedTypeLower = rawType.toLowerCase();
+    if (normalizedTypeLower.includes("microsatellite") || normalizedTypeLower.includes("repeat")) {
+      const repeatMatch = (data.title || variation.variation_name || "").match(/\[(\d+[^\]]*)\]/);
+      refAllele = refAllele || "(CAG)n";
+      altAllele = repeatMatch ? `(CAG)${repeatMatch[1]}` : (altAllele || "(CAG)exp");
+    } else if (normalizedTypeLower.includes("duplication") || normalizedTypeLower.includes("copy number gain")) {
+      refAllele = refAllele || "copy_number_2";
+      altAllele = altAllele || "copy_number_3";
+    }
+
+    // Extract HGVS protein notation
+    let proteinChange = variation.protein_change || undefined;
+    if (!proteinChange) {
+      const protMatch = (data.title || variation.variation_name || "").match(/\((p\.[A-Za-z0-9_=\*\?]+)\)/);
+      if (protMatch) {
+        proteinChange = protMatch[1];
+      }
+    }
+
+    const pos = loc.start
+      ? parseInt(loc.start, 10)
+      : loc.display_start
+      ? parseInt(loc.display_start, 10)
+      : (data.location_sort ? parseInt(data.location_sort, 10) : undefined);
+
+    const preferredName = data.title || variation.variation_name;
+    const geneSymbol = data.gene_sort || (Array.isArray(data.genes) && data.genes[0]?.symbol) || undefined;
+
     return {
       clinvarVcv: `VCV${String(variantId).padStart(9, "0")}`,
       variationId: String(variantId),
-      preferredName: data.title || variation.variation_name,
+      geneSymbol,
+      preferredName,
       cdnaChange: variation.cdna_change,
-      proteinChange: variation.protein_change,
+      proteinChange,
+      refAllele,
+      altAllele,
       dbsnpId: dbSnpRef ? `rs${dbSnpRef.db_id}` : undefined,
-      variantType: variation.variant_type || "single nucleotide variant",
+      variantType: rawType || "single nucleotide variant",
       molecularConsequence: data.molecular_consequence_list?.[0] || undefined,
       assembly: loc.assembly_name || "GRCh38",
-      chromosome: loc.chr,
-      positionVcf: loc.start ? parseInt(loc.start, 10) : undefined,
+      chromosome: loc.chr || data.chr_sort || undefined,
+      positionVcf: pos,
       clinicalSignificance: data.germline_classification?.description || "Not specified",
       reviewStatus: data.germline_classification?.review_status || "no assertion criteria provided",
       goldStars: this.calculateClinVarStars(data.germline_classification?.review_status),

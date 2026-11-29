@@ -16,6 +16,7 @@ import {
   CurationStatusBadge,
   ProvenanceStrip,
   ResearchUseDisclaimer,
+  BangladeshEvidenceBadge,
 } from "@/genomics/components/GenomicsBadges";
 import { getGeneDetailFn } from "@/genomics/functions";
 import { Chip, SectionLabel } from "@/components/site/Section";
@@ -52,9 +53,10 @@ function GeneDetailPage() {
   const diseases: any[] = gene.diseases || [];
   const variants: any[] = gene.variants || [];
   const publications: any[] = gene.publications || [];
+  const populationStudies: any[] = gene.population_studies || [];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground pt-14 md:pt-16">
       <GenomicsHeader />
 
       <main className="container-x py-8 md:py-10">
@@ -90,6 +92,9 @@ function GeneDetailPage() {
                   <span className="label-mono text-[10px] bg-mist border border-border px-2 py-0.5 rounded-[2px] text-muted-foreground">
                     RefSeq: {gene.refseq_accession}
                   </span>
+                )}
+                {(populationStudies.length > 0 || gene.has_bangladesh_evidence) && (
+                  <BangladeshEvidenceBadge />
                 )}
               </div>
 
@@ -281,10 +286,64 @@ function GeneDetailPage() {
           )}
         </section>
 
-        {/* Section 3: Publications */}
+        {/* Section: Regional Population Studies */}
+        {populationStudies.length > 0 && (
+          <section className="mb-20">
+            <div className="flex items-center gap-2 mb-4">
+              <SectionLabel n="03">Bangladesh Population Studies & Regional Surveillance</SectionLabel>
+              <BangladeshEvidenceBadge />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {populationStudies.map((ps) => (
+                <div
+                  key={ps.id || ps.study_code}
+                  className="bg-paper border border-border p-5 rounded flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-mono text-muted-foreground mb-2">
+                      <span className="font-semibold text-foreground">{ps.division || "National"}</span>
+                      {ps.carrier_frequency !== null && ps.carrier_frequency !== undefined && (
+                        <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">
+                          {(Number(ps.carrier_frequency) * 100).toFixed(1)}% carrier
+                        </span>
+                      )}
+                    </div>
+                    <Link
+                      to="/genomics/population-studies/$id"
+                      params={{ id: ps.study_code || String(ps.id) }}
+                      className="font-display font-medium text-base text-foreground hover:text-blue transition-colors line-clamp-2 inline-flex items-center gap-1"
+                    >
+                      <span>{ps.title}</span>
+                      <ArrowUpRight size={14} className="shrink-0" />
+                    </Link>
+                    {ps.observation_scope && (
+                      <div className="text-[11px] font-mono text-muted-foreground mt-2">
+                        Scope: {ps.observation_scope} {ps.cohort_size ? `(N=${Number(ps.cohort_size).toLocaleString()})` : ""}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs">
+                    <span className="font-mono text-muted-foreground">{ps.study_code}</span>
+                    <Link
+                      to="/genomics/population-studies/$id"
+                      params={{ id: ps.study_code || String(ps.id) }}
+                      className="text-blue hover:underline font-mono text-[11px] inline-flex items-center gap-0.5"
+                    >
+                      View Study <ArrowUpRight size={10} />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Section 3/4: Publications */}
         {publications.length > 0 && (
           <section className="mb-20">
-            <SectionLabel n="03">Primary Citations & Literature ({publications.length})</SectionLabel>
+            <SectionLabel n={populationStudies.length > 0 ? "04" : "03"}>Primary Citations & Literature ({publications.length})</SectionLabel>
             <div className="border border-border bg-paper rounded-[3px] divide-y divide-border">
               {publications.map((pub) => (
                 <div key={pub.id || pub.pmid} className="p-6 hover:bg-mist/30 transition-colors">

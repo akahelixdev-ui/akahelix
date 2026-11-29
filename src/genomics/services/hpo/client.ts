@@ -69,6 +69,33 @@ export class HpoClient {
   }
 
   /**
+   * Search HPO terms by text query.
+   */
+  public async searchTerms(query: string): Promise<HpoTermRecord[]> {
+    if (!query || !query.trim()) return [];
+    try {
+      const url = `https://ontology.jax.org/api/hp/search?q=${encodeURIComponent(query.trim())}`;
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) return [];
+      const json = await res.json();
+      const terms = Array.isArray(json?.terms) ? json.terms : [];
+      return terms.map((t: any) => ({
+        hpoId: t.id,
+        name: t.name || "Phenotypic abnormality",
+        definition: t.definition || undefined,
+        synonyms: Array.isArray(t.synonyms) ? t.synonyms : [],
+        comment: t.comment || undefined,
+        raw: t,
+      }));
+    } catch (err: any) {
+      console.warn(`[HPO Warn] Search failed for "${query}": ${err.message}`);
+      return [];
+    }
+  }
+
+  /**
    * Batch resolve multiple HPO IDs.
    */
   public async getTerms(hpoIds: string[]): Promise<Record<string, HpoTermRecord>> {

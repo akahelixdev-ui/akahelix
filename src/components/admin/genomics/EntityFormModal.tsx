@@ -331,8 +331,20 @@ function buildInitialForm(entityType: VersionedEntityType, rec: any | null): Rec
     if (entityType === "population_study") return { country: "Bangladesh", observation_scope: "study_location", cohort_size: "", entity_type: "disease" };
     return {};
   }
+  let tm = rec.treatment_management;
+  if (typeof tm === "string") {
+    try {
+      tm = JSON.parse(tm);
+    } catch {
+      tm = {};
+    }
+  }
   return {
     ...rec,
+    treatment_pharmacological: tm?.pharmacological ?? rec.treatment_pharmacological ?? "",
+    treatment_surgical: tm?.surgical ?? rec.treatment_surgical ?? "",
+    treatment_supportive: tm?.supportive ?? rec.treatment_supportive ?? "",
+    treatment_monitoring: tm?.monitoring ?? rec.treatment_monitoring ?? "",
     authors_csv: Array.isArray(rec.authors) ? rec.authors.join(", ") : "",
   };
 }
@@ -476,10 +488,10 @@ function renderEntityFields(
   popStudyEntityOptions: any[]
 ) {
   if (entityType === "disease") {
-    const tmPharm = form.treatment_pharmacological || (form.treatment_management?.pharmacological ?? "");
-    const tmSurg = form.treatment_surgical || (form.treatment_management?.surgical ?? "");
-    const tmSupp = form.treatment_supportive || (form.treatment_management?.supportive ?? "");
-    const tmMon = form.treatment_monitoring || (form.treatment_management?.monitoring ?? "");
+    const tmPharm = form.treatment_pharmacological ?? (form.treatment_management?.pharmacological ?? "");
+    const tmSurg = form.treatment_surgical ?? (form.treatment_management?.surgical ?? "");
+    const tmSupp = form.treatment_supportive ?? (form.treatment_management?.supportive ?? "");
+    const tmMon = form.treatment_monitoring ?? (form.treatment_management?.monitoring ?? "");
     return (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div><label className={LABEL_CLS}>Slug (lowercase-hyphen) *</label><input name="slug" className={INPUT_CLS} value={form.slug || ""} onChange={(e) => setField("slug", e.target.value)} required /></div>

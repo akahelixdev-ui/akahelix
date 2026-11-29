@@ -37,6 +37,8 @@ import { Route as GenomicsDiseasesIndexRouteImport } from './routes/genomics/dis
 import { Route as GenomicsDiseasesIdRouteImport } from './routes/genomics/diseases/$id'
 import { Route as GenomicsGenesIndexRouteImport } from './routes/genomics/genes/index'
 import { Route as GenomicsGenesIdRouteImport } from './routes/genomics/genes/$id'
+import { Route as GenomicsPopulationStudiesIndexRouteImport } from './routes/genomics/population-studies/index'
+import { Route as GenomicsPopulationStudiesIdRouteImport } from './routes/genomics/population-studies/$id'
 import { Route as GenomicsVariantsIndexRouteImport } from './routes/genomics/variants/index'
 import { Route as GenomicsVariantsIdRouteImport } from './routes/genomics/variants/$id'
 
@@ -180,6 +182,18 @@ const GenomicsGenesIdRoute = GenomicsGenesIdRouteImport.update({
   path: '/genomics/genes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GenomicsPopulationStudiesIndexRoute =
+  GenomicsPopulationStudiesIndexRouteImport.update({
+    id: '/genomics/population-studies/',
+    path: '/genomics/population-studies/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const GenomicsPopulationStudiesIdRoute =
+  GenomicsPopulationStudiesIdRouteImport.update({
+    id: '/genomics/population-studies/$id',
+    path: '/genomics/population-studies/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const GenomicsVariantsIndexRoute = GenomicsVariantsIndexRouteImport.update({
   id: '/genomics/variants/',
   path: '/genomics/variants/',
@@ -218,9 +232,11 @@ export interface FileRoutesByFullPath {
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/genomics/diseases/$id': typeof GenomicsDiseasesIdRoute
   '/genomics/genes/$id': typeof GenomicsGenesIdRoute
+  '/genomics/population-studies/$id': typeof GenomicsPopulationStudiesIdRoute
   '/genomics/variants/$id': typeof GenomicsVariantsIdRoute
   '/genomics/diseases/': typeof GenomicsDiseasesIndexRoute
   '/genomics/genes/': typeof GenomicsGenesIndexRoute
+  '/genomics/population-studies/': typeof GenomicsPopulationStudiesIndexRoute
   '/genomics/variants/': typeof GenomicsVariantsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -249,9 +265,11 @@ export interface FileRoutesByTo {
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/genomics/diseases/$id': typeof GenomicsDiseasesIdRoute
   '/genomics/genes/$id': typeof GenomicsGenesIdRoute
+  '/genomics/population-studies/$id': typeof GenomicsPopulationStudiesIdRoute
   '/genomics/variants/$id': typeof GenomicsVariantsIdRoute
   '/genomics/diseases': typeof GenomicsDiseasesIndexRoute
   '/genomics/genes': typeof GenomicsGenesIndexRoute
+  '/genomics/population-studies': typeof GenomicsPopulationStudiesIndexRoute
   '/genomics/variants': typeof GenomicsVariantsIndexRoute
 }
 export interface FileRoutesById {
@@ -282,9 +300,11 @@ export interface FileRoutesById {
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/genomics/diseases/$id': typeof GenomicsDiseasesIdRoute
   '/genomics/genes/$id': typeof GenomicsGenesIdRoute
+  '/genomics/population-studies/$id': typeof GenomicsPopulationStudiesIdRoute
   '/genomics/variants/$id': typeof GenomicsVariantsIdRoute
   '/genomics/diseases/': typeof GenomicsDiseasesIndexRoute
   '/genomics/genes/': typeof GenomicsGenesIndexRoute
+  '/genomics/population-studies/': typeof GenomicsPopulationStudiesIndexRoute
   '/genomics/variants/': typeof GenomicsVariantsIndexRoute
 }
 export interface FileRouteTypes {
@@ -316,9 +336,11 @@ export interface FileRouteTypes {
     | '/api/auth/session'
     | '/genomics/diseases/$id'
     | '/genomics/genes/$id'
+    | '/genomics/population-studies/$id'
     | '/genomics/variants/$id'
     | '/genomics/diseases/'
     | '/genomics/genes/'
+    | '/genomics/population-studies/'
     | '/genomics/variants/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -347,9 +369,11 @@ export interface FileRouteTypes {
     | '/api/auth/session'
     | '/genomics/diseases/$id'
     | '/genomics/genes/$id'
+    | '/genomics/population-studies/$id'
     | '/genomics/variants/$id'
     | '/genomics/diseases'
     | '/genomics/genes'
+    | '/genomics/population-studies'
     | '/genomics/variants'
   id:
     | '__root__'
@@ -379,9 +403,11 @@ export interface FileRouteTypes {
     | '/api/auth/session'
     | '/genomics/diseases/$id'
     | '/genomics/genes/$id'
+    | '/genomics/population-studies/$id'
     | '/genomics/variants/$id'
     | '/genomics/diseases/'
     | '/genomics/genes/'
+    | '/genomics/population-studies/'
     | '/genomics/variants/'
   fileRoutesById: FileRoutesById
 }
@@ -410,9 +436,11 @@ export interface RootRouteChildren {
   ApiAuthSessionRoute: typeof ApiAuthSessionRoute
   GenomicsDiseasesIdRoute: typeof GenomicsDiseasesIdRoute
   GenomicsGenesIdRoute: typeof GenomicsGenesIdRoute
+  GenomicsPopulationStudiesIdRoute: typeof GenomicsPopulationStudiesIdRoute
   GenomicsVariantsIdRoute: typeof GenomicsVariantsIdRoute
   GenomicsDiseasesIndexRoute: typeof GenomicsDiseasesIndexRoute
   GenomicsGenesIndexRoute: typeof GenomicsGenesIndexRoute
+  GenomicsPopulationStudiesIndexRoute: typeof GenomicsPopulationStudiesIndexRoute
   GenomicsVariantsIndexRoute: typeof GenomicsVariantsIndexRoute
 }
 
@@ -614,6 +642,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GenomicsGenesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/genomics/population-studies/': {
+      id: '/genomics/population-studies/'
+      path: '/genomics/population-studies'
+      fullPath: '/genomics/population-studies/'
+      preLoaderRoute: typeof GenomicsPopulationStudiesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/genomics/population-studies/$id': {
+      id: '/genomics/population-studies/$id'
+      path: '/genomics/population-studies/$id'
+      fullPath: '/genomics/population-studies/$id'
+      preLoaderRoute: typeof GenomicsPopulationStudiesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/genomics/variants/': {
       id: '/genomics/variants/'
       path: '/genomics/variants'
@@ -670,9 +712,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSessionRoute: ApiAuthSessionRoute,
   GenomicsDiseasesIdRoute: GenomicsDiseasesIdRoute,
   GenomicsGenesIdRoute: GenomicsGenesIdRoute,
+  GenomicsPopulationStudiesIdRoute: GenomicsPopulationStudiesIdRoute,
   GenomicsVariantsIdRoute: GenomicsVariantsIdRoute,
   GenomicsDiseasesIndexRoute: GenomicsDiseasesIndexRoute,
   GenomicsGenesIndexRoute: GenomicsGenesIndexRoute,
+  GenomicsPopulationStudiesIndexRoute: GenomicsPopulationStudiesIndexRoute,
   GenomicsVariantsIndexRoute: GenomicsVariantsIndexRoute,
 }
 export const routeTree = rootRouteImport

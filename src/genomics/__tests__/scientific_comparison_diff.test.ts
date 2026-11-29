@@ -228,4 +228,34 @@ describe("Scientific Comparison Diff Engine", () => {
     const nonUnchanged = diffs.filter((d) => d.type !== "unchanged");
     expect(nonUnchanged.length).toBe(0);
   });
+
+  // --------------------------------------------------------------------------
+  // FIXTURE 5: Unpublished Draft Baseline Comparison & Messaging
+  // --------------------------------------------------------------------------
+  it("accurately handles unpublished draft baseline and distinguishes draft vs published messaging", () => {
+    const draftRecord = {
+      ...diseasePublishedBaseline,
+      is_published: false,
+      review_status: "source_imported",
+    };
+
+    const diffs = buildFieldDiffs(draftRecord, draftRecord);
+    expect(diffs.every((d) => d.type === "unchanged")).toBe(true);
+
+    // Verify baseline messaging semantics
+    const isPublishedBaseline = Boolean(draftRecord.is_published);
+    expect(isPublishedBaseline).toBe(false);
+    const baselineNoun = isPublishedBaseline ? "current published baseline" : "current draft baseline";
+    expect(baselineNoun).toBe("current draft baseline");
+
+    const publishedRecord = {
+      ...diseasePublishedBaseline,
+      is_published: true,
+      review_status: "published",
+    };
+    const isPublishedBaseline2 = Boolean(publishedRecord.is_published);
+    expect(isPublishedBaseline2).toBe(true);
+    const publishedBaselineNoun = isPublishedBaseline2 ? "current published baseline" : "current draft baseline";
+    expect(publishedBaselineNoun).toBe("current published baseline");
+  });
 });

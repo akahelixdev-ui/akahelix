@@ -17,7 +17,7 @@ export function GenomicsHeader() {
   ];
 
   return (
-    <div className="sticky top-14 md:top-16 z-30 border-b border-border bg-background/95 backdrop-blur-xs transition-colors">
+    <div className="sticky top-14 md:top-16 z-30 border-b border-border bg-background shadow-xs transition-colors">
       <div className="container-x">
         <div className="flex h-11 items-center justify-between gap-4 overflow-x-auto scrollbar-none">
           {/* Sub-navigation tabs */}

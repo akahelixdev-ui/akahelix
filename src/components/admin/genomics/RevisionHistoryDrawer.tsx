@@ -146,11 +146,13 @@ function FieldByFieldDiffTable({
   proposed,
   baselineLabel = "Current Published",
   proposedLabel = "Proposed Revision",
+  isPublished,
 }: {
   baseline: any;
   proposed: any;
   baselineLabel?: string;
   proposedLabel?: string;
+  isPublished?: boolean;
 }) {
   const [filter, setFilter] = useState<"diffs" | "all">("diffs");
   const diffs = useMemo(() => buildFieldDiffs(baseline || {}, proposed || {}), [baseline, proposed]);
@@ -161,6 +163,9 @@ function FieldByFieldDiffTable({
   const removedCount = diffs.filter((d) => d.type === "removed").length;
 
   const displayList = filter === "diffs" ? diffs.filter((d) => d.type !== "unchanged") : diffs;
+
+  const isPublishedBaseline = isPublished !== undefined ? isPublished : Boolean(baseline?.is_published);
+  const baselineNoun = isPublishedBaseline ? "current published baseline" : "current draft baseline";
 
   return (
     <div className="border border-border bg-background p-3.5 space-y-3">
@@ -222,7 +227,7 @@ function FieldByFieldDiffTable({
       {displayList.length === 0 ? (
         <p className="py-2 text-xs text-muted-foreground">
           {filter === "diffs"
-            ? "All proposed scientific fields are identical to the current published baseline."
+            ? `All proposed scientific fields are identical to the ${baselineNoun}.`
             : "No scientific fields to display."}
         </p>
       ) : (
@@ -292,19 +297,28 @@ function LegacyRecordBaselineView({ record }: { record: any }) {
     }));
   }, [record]);
 
+  const isPublished = Boolean(record?.is_published);
+  const statusLabel = record?.review_status
+    ? String(record.review_status).replace(/_/g, " ")
+    : isPublished
+    ? "published"
+    : "draft";
+
   return (
     <div className="border border-border bg-muted/15 p-4 space-y-3">
       <div className="flex items-center justify-between border-b border-border pb-2">
         <div>
           <span className="font-mono text-xs uppercase tracking-wider font-semibold text-foreground">
-            Legacy Published Record (Baseline)
+            {isPublished ? "Legacy Published Record (Baseline)" : `Unpublished Draft Record (${statusLabel})`}
           </span>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            This record was published prior to revision history tracking. No pending or historical revisions exist.
+            {isPublished
+              ? "This record was published prior to revision history tracking. No pending or historical revisions exist."
+              : `This record is currently unpublished (${statusLabel}). No versioned revisions exist yet.`}
           </p>
         </div>
-        <span className="border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-          v{record?.version_lock ?? 1} Published Baseline
+        <span className="border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground uppercase">
+          v{record?.version_lock ?? 1} {isPublished ? "Published Baseline" : `${statusLabel} Baseline`}
         </span>
       </div>
 
@@ -313,7 +327,7 @@ function LegacyRecordBaselineView({ record }: { record: any }) {
           <thead>
             <tr className="border-b border-border font-mono text-[11px] uppercase text-muted-foreground">
               <th className="py-1.5 pr-3 w-1/3">Field</th>
-              <th className="py-1.5">Current Published Value</th>
+              <th className="py-1.5">{isPublished ? "Current Published Value" : "Current Draft Value"}</th>
             </tr>
           </thead>
           <tbody>
@@ -494,9 +508,28 @@ export function RevisionHistoryDrawer({
       <div className="flex h-full w-full max-w-3xl flex-col border-l border-border bg-background shadow-2xl" data-lenis-prevent>
         <div className="flex items-center justify-between border-b border-border px-6 py-4 shrink-0">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-wider text-blue">
-              Revision History · {entityType}{typeof versionLock === "number" ? ` · Lock v${versionLock}` : ""}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-blue">
+                Revision History · {entityType}{typeof versionLock === "number" ? ` · Lock v${versionLock}` : ""}
+              </p>
+              {publishedRecord && (
+                <span className={`border px-1.5 py-0.5 font-mono text-[10px] uppercase font-semibold ${
+                  publishedRecord.is_quarantined
+                    ? "border-red-300 bg-red-50 text-red-700"
+                    : publishedRecord.is_published
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                    : "border-amber-300 bg-amber-50 text-amber-700"
+                }`}>
+                  {publishedRecord.is_quarantined
+                    ? "Quarantined"
+                    : publishedRecord.is_published
+                    ? "Published"
+                    : publishedRecord.review_status
+                    ? String(publishedRecord.review_status).replace(/_/g, " ")
+                    : "Draft"}
+                </span>
+              )}
+            </div>
             <h3 className="text-base font-medium text-foreground">{entityLabel}</h3>
           </div>
           <div className="flex items-center gap-2">
@@ -643,7 +676,9 @@ export function RevisionHistoryDrawer({
           ) : revisions.length === 0 ? (
             <div className="space-y-4">
               <div className="border border-border p-4 text-sm text-muted-foreground">
-                No versioned revisions recorded for this legacy record yet. Click &ldquo;Edit Draft&rdquo; to create Revision #1.
+                {publishedRecord?.is_published
+                  ? <>No versioned revisions recorded for this legacy record yet. Click &ldquo;Edit Draft&rdquo; to create Revision #1.</>
+                  : <>No versioned revisions recorded for this unpublished record yet (Status: <span className="font-mono font-medium uppercase">{publishedRecord?.review_status ? String(publishedRecord.review_status).replace(/_/g, " ") : "draft"}</span>). Click &ldquo;Edit Draft&rdquo; to create Revision #1.</>}
               </div>
               {publishedRecord && <LegacyRecordBaselineView record={publishedRecord} />}
             </div>
@@ -738,7 +773,7 @@ export function RevisionHistoryDrawer({
                         onClick={() => setExpandedDiffId((curr) => (curr === rev.id ? null : rev.id))}
                         className="border border-border px-3 py-1 text-xs font-mono text-muted-foreground hover:text-foreground cursor-pointer"
                       >
-                        {expandedDiffId === rev.id ? "Hide Comparison" : "Compare with Published"}
+                        {expandedDiffId === rev.id ? "Hide Comparison" : (publishedRecord?.is_published ? "Compare with Published" : "Compare with Draft Baseline")}
                       </button>
                     </div>
 
@@ -748,8 +783,9 @@ export function RevisionHistoryDrawer({
                         <FieldByFieldDiffTable
                           baseline={publishedRecord || {}}
                           proposed={rev.payload || {}}
-                          baselineLabel="Current Published"
+                          baselineLabel={publishedRecord?.is_published ? "Current Published" : "Draft Baseline"}
                           proposedLabel={`Revision v${rev.revision_number}`}
+                          isPublished={Boolean(publishedRecord?.is_published)}
                         />
                       </div>
                     )}
@@ -759,7 +795,7 @@ export function RevisionHistoryDrawer({
                       <div className="mt-3 border border-emerald-600/40 bg-emerald-50/20 p-4 space-y-4">
                         <div className="border-b border-border pb-2">
                           <p className="font-mono text-xs uppercase tracking-wider font-semibold text-emerald-900">
-                            Pre-Approval Scientific Review: Published Baseline vs Proposed v{rev.revision_number}
+                            Pre-Approval Scientific Review: {publishedRecord?.is_published ? "Published Baseline" : "Draft Baseline"} vs Proposed v{rev.revision_number}
                           </p>
                           <p className="text-xs text-muted-foreground mt-0.5">
                             Verify all highlighted field additions, changes, and deletions before confirming your review decision.
@@ -770,8 +806,9 @@ export function RevisionHistoryDrawer({
                         <FieldByFieldDiffTable
                           baseline={publishedRecord || {}}
                           proposed={rev.payload || {}}
-                          baselineLabel="Current Published"
+                          baselineLabel={publishedRecord?.is_published ? "Current Published" : "Draft Baseline"}
                           proposedLabel={`Proposed v${rev.revision_number}`}
+                          isPublished={Boolean(publishedRecord?.is_published)}
                         />
 
                         <div className="border-t border-border pt-3 space-y-3">

@@ -875,10 +875,55 @@ export async function runIngestionPipeline(): Promise<IngestionResult> {
             END,
             source_retrieval_date = NOW(),
             updated_at = NOW()
-          RETURNING id
+          RETURNING id, version_lock
         `;
         disease = insertedDisease;
         totalDiseases++;
+
+        // Create initial draft revision with preserved source provenance if no revision exists yet
+        try {
+          const [existingRev] = await sql`
+            SELECT id FROM genomics.record_revisions
+            WHERE entity_type = 'disease' AND entity_id = ${(insertedDisease as any).id}::uuid
+            LIMIT 1
+          `;
+          if (!existingRev) {
+            await proposeIngestionRevision({
+              entityType: "disease",
+              entityId: (insertedDisease as any).id,
+              expectedVersionLock: Number((insertedDisease as any).version_lock || 1),
+              data: {
+                slug: dataset.slug,
+                name: dataset.name,
+                concept_id: dataset.conceptId || null,
+                omim_id: dataset.omimId || null,
+                orpha_code: dataset.orphaCode || null,
+                mondo_id: dataset.mondoId || null,
+                icd10: dataset.icd10 || null,
+                inheritance_mode: dataset.inheritanceMode || "Not specified",
+                definition: dataset.definition || `${dataset.name} clinical entity.`,
+                curated_summary: dataset.curatedSummary || `Curated scientific profile for ${dataset.name}.`,
+              },
+              provenance: {
+                source_id: "ingestion_pipeline",
+                retrieval_date: new Date().toISOString(),
+                external_ids: {
+                  concept_id: dataset.conceptId || "",
+                  omim_id: dataset.omimId || "",
+                  orpha_code: dataset.orphaCode || "",
+                  mondo_id: dataset.mondoId || "",
+                  icd10: dataset.icd10 || "",
+                },
+                references: (dataset.publications || []).map((p: any) => ({ pmid: String(p?.pmid || p || "") })),
+              },
+              changeSummary: `Initial source-imported draft revision for ${dataset.name}`,
+              autoSubmitForReview: false,
+            });
+            console.log(`[Pipeline Revision] Created initial draft revision for: ${dataset.slug}`);
+          }
+        } catch (revInitErr: any) {
+          console.warn(`[Pipeline Revision Warn] Could not create initial draft revision for ${dataset.slug}: ${revInitErr.message}`);
+        }
       }
 
       // 3.2 Upsert Phenotypes and link

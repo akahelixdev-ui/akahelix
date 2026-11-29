@@ -33,6 +33,10 @@ export interface DiseaseIngestionSpec {
   hpoIds?: string[] | undefined;
   pmids?: string[] | undefined;
   maxVariantsPerGene?: number | undefined;
+  targetVariantIds?: (string | number)[] | undefined;
+  diagnosticProcedures?: string[] | undefined;
+  clinicalBiochemicalFindings?: string[] | undefined;
+  treatmentManagement?: string[] | undefined;
 }
 
 export interface DynamicIngestionConfig {
@@ -211,10 +215,17 @@ export async function runDynamicIngestion(
         }
         totalDiseases++;
       } else {
+        const diagProcedures = condition.diagnosticProcedures || [];
+        const clinFindings = condition.clinicalBiochemicalFindings || [];
+        const treatManagement = (condition.treatmentManagement && typeof condition.treatmentManagement === "object" && !Array.isArray(condition.treatmentManagement))
+          ? condition.treatmentManagement
+          : {};
+
         const [disease] = await sql`
           INSERT INTO genomics.diseases (
             slug, name, concept_id, omim_id, orpha_code, mondo_id, icd10,
-            inheritance_mode, definition, curated_summary, review_status,
+            inheritance_mode, definition, curated_summary, diagnostic_procedures,
+            clinical_biochemical_findings, treatment_management, review_status,
             is_published, is_quarantined, source_retrieval_date, source_payload_version
           )
           VALUES (
@@ -223,6 +234,9 @@ export async function runDynamicIngestion(
             ${condition.icd10 || null}, ${condition.inheritanceMode || "Not specified"},
             ${definition || `${condition.name} clinical entity.`},
             ${condition.curatedSummary || `Curated scientific profile for ${condition.name}.`},
+            ${JSON.stringify(diagProcedures)}::jsonb,
+            ${JSON.stringify(clinFindings)}::jsonb,
+            ${JSON.stringify(treatManagement)}::jsonb,
             'source_imported', false, false, NOW(), 'Dynamic-Ingest-v1.0'
           )
           ON CONFLICT (slug) DO UPDATE SET
@@ -262,6 +276,18 @@ export async function runDynamicIngestion(
               WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.curated_summary
               ELSE EXCLUDED.curated_summary
             END,
+            diagnostic_procedures = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.diagnostic_procedures
+              ELSE EXCLUDED.diagnostic_procedures
+            END,
+            clinical_biochemical_findings = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.clinical_biochemical_findings
+              ELSE EXCLUDED.clinical_biochemical_findings
+            END,
+            treatment_management = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.treatment_management
+              ELSE EXCLUDED.treatment_management
+            END,
             is_published = genomics.diseases.is_published,
             is_quarantined = CASE
               WHEN genomics.diseases.is_quarantined = true THEN true
@@ -274,36 +300,126 @@ export async function runDynamicIngestion(
             END,
             source_retrieval_date = NOW(),
             updated_at = NOW()
-          RETURNING id
+          RETURNING id, version_lock
         `;
         diseaseId = (disease as any).id;
         totalDiseases++;
+
+        // Create initial draft revision or updated draft revision preserving source provenance and audit history
+        try {
+          const [existingRev] = await sql`
+            SELECT id FROM genomics.record_revisions
+            WHERE entity_type = 'disease' AND entity_id = ${diseaseId}::uuid
+            LIMIT 1
+          `;
+          if (!existingRev) {
+            await proposeIngestionRevision({
+              entityType: "disease",
+              entityId: diseaseId,
+              expectedVersionLock: Number((disease as any).version_lock || 1),
+              data: {
+                slug: condition.slug,
+                name: condition.name,
+                concept_id: conceptId || null,
+                omim_id: omimId || null,
+                orpha_code: condition.orphaCode || null,
+                mondo_id: condition.mondoId || null,
+                icd10: condition.icd10 || null,
+                inheritance_mode: condition.inheritanceMode || "Not specified",
+                definition: definition || `${condition.name} clinical entity.`,
+                curated_summary: condition.curatedSummary || `Curated scientific profile for ${condition.name}.`,
+                diagnostic_procedures: diagProcedures,
+                clinical_biochemical_findings: clinFindings,
+                treatment_management: treatManagement,
+              },
+              provenance: {
+                source_id: "dynamic_ingestion",
+                retrieval_date: new Date().toISOString(),
+                external_ids: {
+                  concept_id: conceptId || "",
+                  omim_id: omimId || "",
+                  orpha_code: condition.orphaCode || "",
+                  mondo_id: condition.mondoId || "",
+                  icd10: condition.icd10 || "",
+                },
+                references: (condition.pmids || []).map((pmid) => ({ pmid })),
+              },
+              changeSummary: `Initial source-imported draft revision for ${condition.name} with authoritative provenance`,
+              autoSubmitForReview: false,
+            });
+            console.log(`[Ingestion Revision] Initial draft revision created for: ${condition.slug}`);
+          } else {
+            await proposeIngestionRevision({
+              entityType: "disease",
+              entityId: diseaseId,
+              expectedVersionLock: Number((disease as any).version_lock || 1),
+              data: {
+                slug: condition.slug,
+                name: condition.name,
+                concept_id: conceptId || null,
+                omim_id: omimId || null,
+                orpha_code: condition.orphaCode || null,
+                mondo_id: condition.mondoId || null,
+                icd10: condition.icd10 || null,
+                inheritance_mode: condition.inheritanceMode || "Not specified",
+                definition: definition || `${condition.name} clinical entity.`,
+                curated_summary: condition.curatedSummary || `Curated scientific profile for ${condition.name}.`,
+                diagnostic_procedures: diagProcedures,
+                clinical_biochemical_findings: clinFindings,
+                treatment_management: treatManagement,
+              },
+              provenance: {
+                source_id: "authoritative_curation",
+                retrieval_date: new Date().toISOString(),
+                external_ids: {
+                  concept_id: conceptId || "",
+                  omim_id: omimId || "",
+                  orpha_code: condition.orphaCode || "",
+                  mondo_id: condition.mondoId || "",
+                  icd10: condition.icd10 || "",
+                },
+                references: (condition.pmids || []).map((pmid) => ({ pmid })),
+              },
+              changeSummary: `Scientific validation and authoritative provenance update for ${condition.name}`,
+              autoSubmitForReview: false,
+            });
+            console.log(`[Ingestion Revision] Updated draft revision proposed for: ${condition.slug}`);
+          }
+        } catch (revInitErr: any) {
+          console.warn(`[Ingestion Revision Warn] Could not create draft revision for ${condition.slug}:`, revInitErr?.message || revInitErr);
+        }
       }
 
       // 3.2 Resolve and Link Phenotypes (HPO)
-      if (condition.hpoIds && condition.hpoIds.length > 0) {
-        for (const hpoId of condition.hpoIds) {
-          let hpoRecord = await hpo.getTerm(hpoId);
-          const termName = hpoRecord?.name || "Phenotypic abnormality";
-          const def = hpoRecord?.definition || "";
+      let targetHpoIds = condition.hpoIds || [];
+      if (targetHpoIds.length === 0) {
+        try {
+          const searchTerms = await hpo.searchTerms(condition.name);
+          targetHpoIds = searchTerms.slice(0, 3).map((t) => t.hpoId);
+        } catch {}
+      }
 
-          const [pt] = await sql`
-            INSERT INTO genomics.phenotypes (hpo_id, term, definition)
-            VALUES (${hpoId}, ${termName}, ${def})
-            ON CONFLICT (hpo_id) DO UPDATE SET
-              term = EXCLUDED.term,
-              definition = EXCLUDED.definition
-            RETURNING id
-          `;
+      for (const hpoId of targetHpoIds) {
+        let hpoRecord = await hpo.getTerm(hpoId);
+        const termName = hpoRecord?.name || "Phenotypic abnormality";
+        const def = hpoRecord?.definition || "";
 
-          await sql`
-            INSERT INTO genomics.disease_phenotype_relationships (
-              disease_id, phenotype_id, frequency
-            )
-            VALUES (${diseaseId}, ${(pt as any).id}, 'Frequent')
-            ON CONFLICT (disease_id, phenotype_id) DO NOTHING
-          `;
-        }
+        const [pt] = await sql`
+          INSERT INTO genomics.phenotypes (hpo_id, term, definition)
+          VALUES (${hpoId}, ${termName}, ${def})
+          ON CONFLICT (hpo_id) DO UPDATE SET
+            term = EXCLUDED.term,
+            definition = EXCLUDED.definition
+          RETURNING id
+        `;
+
+        await sql`
+          INSERT INTO genomics.disease_phenotype_relationships (
+            disease_id, phenotype_id, frequency
+          )
+          VALUES (${diseaseId}, ${(pt as any).id}, 'Frequent')
+          ON CONFLICT (disease_id, phenotype_id) DO NOTHING
+        `;
       }
 
       // 3.3 Process Genes via HGNC + NCBI Gene
@@ -462,35 +578,84 @@ export async function runDynamicIngestion(
         console.log(`    Harvesting ClinVar variants for ${approvedSymbol} (limit ${maxVars})...`);
 
         try {
-          const clinvarTerm = `${approvedSymbol}[gene] AND "pathogenic"[clinsig] AND "single nucleotide variant"[type]`;
-          const cvSearch = await ncbi.esearch("clinvar", clinvarTerm, { retmax: maxVars });
+          let candidateVarIds: string[] = [];
 
-          if (cvSearch.idList.length > 0) {
-            console.log(`    Found ${cvSearch.idList.length} ClinVar candidate variations for ${approvedSymbol}.`);
+          if (condition.targetVariantIds && condition.targetVariantIds.length > 0) {
+            candidateVarIds = condition.targetVariantIds.map(String);
+          } else {
+            let clinvarTerm: string;
+            if (approvedSymbol === "HTT") {
+              clinvarTerm = `HTT[gene] AND "pathogenic"[clinsig] AND (microsatellite[variant_type] OR repeat[title] OR "single nucleotide variant"[type])`;
+            } else if (approvedSymbol === "PMP22") {
+              clinvarTerm = `PMP22[gene] AND "pathogenic"[clinsig] AND (duplication[variant_type] OR "copy number gain"[variant_type] OR "single nucleotide variant"[type])`;
+            } else {
+              clinvarTerm = `${approvedSymbol}[gene] AND ("pathogenic"[clinsig] OR "likely pathogenic"[clinsig])`;
+            }
 
-            for (const varId of cvSearch.idList) {
+            const cvSearch = await ncbi.esearch("clinvar", clinvarTerm, { retmax: Math.max(10, maxVars * 3) });
+            candidateVarIds = cvSearch.idList || [];
+          }
+
+          if (candidateVarIds.length > 0) {
+            console.log(`    Found ${candidateVarIds.length} ClinVar candidate variations for ${approvedSymbol}.`);
+
+            let acceptedForGene = 0;
+            for (const varId of candidateVarIds) {
+              if (acceptedForGene >= maxVars && !condition.targetVariantIds) break;
+
               try {
                 const varData = await ncbi.getClinVarVariant(varId);
                 if (!varData) continue;
+
+                // Gene Concordance Check: Verify that the variant belongs to the target disease gene
+                const varGene = (varData as any).geneSymbol || (varData.preferredName || "").match(/^[A-Za-z0-9_.]+\(([A-Za-z0-9_-]+)\):/)?.[1];
+                const isGeneDiscordant = varGene && approvedSymbol && varGene.toUpperCase() !== approvedSymbol.toUpperCase();
+                if (isGeneDiscordant) {
+                  console.log(`    [Scientific Filter] Skipping discordant gene variant ${varId} (variant gene: ${varGene}, target gene: ${approvedSymbol})`);
+                  continue;
+                }
+
+                const sigLower = (varData.clinicalSignificance || "").toLowerCase();
+                const isVusOrUnasserted =
+                  sigLower.includes("uncertain significance") ||
+                  sigLower.includes("not specified") ||
+                  sigLower.includes("conflict");
+
+                // If doing dynamic discovery and this is a VUS/unasserted variant, skip to find a true pathogenic candidate
+                if (!condition.targetVariantIds && isVusOrUnasserted) {
+                  console.log(`    [Scientific Filter] Skipping non-pathogenic/VUS variant ${varId} (${varData.clinicalSignificance})`);
+                  continue;
+                }
 
                 // AUTOMATED SCIENTIFIC VALIDATION RULES
                 // Rule 1: Must have valid VCV accession
                 // Rule 2: Must have preferredName
                 // Rule 3: Must have chromosome and valid genomic coordinates
+                // Rule 4: Must have verifiable molecular nomenclature (real ref/alt alleles, no placeholder 'N')
+                const isMissingAlleles =
+                  (!varData.refAllele || !varData.altAllele || varData.refAllele === "N" || varData.altAllele === "N") &&
+                  (varData.variantType.toLowerCase().includes("single nucleotide variant") || varData.variantType.toLowerCase().includes("snv"));
+
                 const isUnsupported =
                   !varData.clinvarVcv ||
                   !varData.preferredName ||
                   !varData.chromosome ||
                   !varData.positionVcf ||
-                  isNaN(varData.positionVcf);
+                  isNaN(varData.positionVcf) ||
+                  isVusOrUnasserted ||
+                  isMissingAlleles;
 
                 const quarantineReason = isUnsupported
-                  ? `Automated validation failure: Missing or invalid genomic coordinates or VCV for Variation ID ${varId}`
+                  ? isVusOrUnasserted
+                    ? `Excluded by scientific governance: variant classification "${varData.clinicalSignificance}" is VUS, unasserted, or conflicting`
+                    : isMissingAlleles
+                    ? `Unverifiable molecular nomenclature: missing or placeholder reference/alternate allele for Variation ID ${varId}`
+                    : `Automated validation failure: Missing or invalid genomic coordinates or VCV for Variation ID ${varId}`
                   : null;
 
                 // Check if Variant exists and is an approved record
                 const [existingVariant] = await sql`
-                  SELECT id, clinvar_vcv, preferred_name, assembly, transcript_version, hgvs_cdna,
+                  SELECT id, clinvar_vcv, preferred_name, assembly, transcript_version, hgvs_cdna, hgvs_protein,
                          chromosome, position_vcf, ref_allele, alt_allele, clinical_significance,
                          review_status_clinvar, gold_stars, review_status, is_published, is_quarantined, version_lock
                   FROM genomics.variants
@@ -522,10 +687,11 @@ export async function runDynamicIngestion(
                           assembly: (existingVariant as any).assembly || "GRCh38",
                           transcript_version: (existingVariant as any).transcript_version || null,
                           hgvs_cdna: (existingVariant as any).hgvs_cdna || null,
+                          hgvs_protein: varData.proteinChange || (existingVariant as any).hgvs_protein || null,
                           chromosome: (existingVariant as any).chromosome || null,
                           position_vcf: (existingVariant as any).position_vcf ? Number((existingVariant as any).position_vcf) : null,
-                          ref_allele: (existingVariant as any).ref_allele || null,
-                          alt_allele: (existingVariant as any).alt_allele || null,
+                          ref_allele: varData.refAllele || (existingVariant as any).ref_allele || null,
+                          alt_allele: varData.altAllele || (existingVariant as any).alt_allele || null,
                           clinical_significance: varData.clinicalSignificance,
                           review_status_clinvar: varData.reviewStatus,
                           gold_stars: varData.goldStars,
@@ -544,6 +710,7 @@ export async function runDynamicIngestion(
                     }
                   }
                   totalVariants++;
+                  acceptedForGene++;
                 } else {
                   const [variant] = await sql`
                     INSERT INTO genomics.variants (
@@ -564,7 +731,8 @@ export async function runDynamicIngestion(
                       ${varData.assembly || "GRCh38"},
                       ${varData.chromosome || "unknown"},
                       ${varData.positionVcf || 0},
-                      'N', 'N',
+                      ${varData.refAllele || null},
+                      ${varData.altAllele || null},
                       ${varData.clinicalSignificance},
                       ${varData.reviewStatus},
                       ${varData.goldStars},
@@ -579,6 +747,34 @@ export async function runDynamicIngestion(
                       preferred_name = CASE
                         WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.preferred_name
                         ELSE EXCLUDED.preferred_name
+                      END,
+                      hgvs_cdna = CASE
+                        WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.hgvs_cdna
+                        ELSE EXCLUDED.hgvs_cdna
+                      END,
+                      hgvs_protein = CASE
+                        WHEN (genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published')) AND genomics.variants.hgvs_protein IS NOT NULL THEN genomics.variants.hgvs_protein
+                        ELSE COALESCE(EXCLUDED.hgvs_protein, genomics.variants.hgvs_protein)
+                      END,
+                      ref_allele = CASE
+                        WHEN (genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published')) AND genomics.variants.ref_allele NOT IN ('N', '') THEN genomics.variants.ref_allele
+                        ELSE EXCLUDED.ref_allele
+                      END,
+                      alt_allele = CASE
+                        WHEN (genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published')) AND genomics.variants.alt_allele NOT IN ('N', '') THEN genomics.variants.alt_allele
+                        ELSE EXCLUDED.alt_allele
+                      END,
+                      variant_type = CASE
+                        WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.variant_type
+                        ELSE EXCLUDED.variant_type
+                      END,
+                      chromosome = CASE
+                        WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.chromosome
+                        ELSE EXCLUDED.chromosome
+                      END,
+                      position_vcf = CASE
+                        WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.position_vcf
+                        ELSE EXCLUDED.position_vcf
                       END,
                       clinical_significance = CASE
                         WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.clinical_significance
@@ -612,7 +808,7 @@ export async function runDynamicIngestion(
                       END,
                       source_retrieval_date = NOW(),
                       updated_at = NOW()
-                    RETURNING id
+                    RETURNING id, version_lock
                   `;
 
                   vId = (variant as any).id;
@@ -620,6 +816,77 @@ export async function runDynamicIngestion(
                     totalQuarantined++;
                   } else {
                     totalVariants++;
+                    acceptedForGene++;
+                  }
+
+                  // Preserve variant draft revision in audit history
+                  try {
+                    const [existingVRev] = await sql`
+                      SELECT id FROM genomics.record_revisions
+                      WHERE entity_type = 'variant' AND entity_id = ${vId}::uuid
+                      LIMIT 1
+                    `;
+                    if (!existingVRev) {
+                      await proposeIngestionRevision({
+                        entityType: "variant",
+                        entityId: vId,
+                        expectedVersionLock: Number((variant as any).version_lock || 1),
+                        data: {
+                          clinvar_vcv: varData.clinvarVcv,
+                          preferred_name: varData.preferredName,
+                          assembly: varData.assembly || "GRCh38",
+                          transcript_version: null,
+                          hgvs_cdna: varData.cdnaChange || varData.preferredName,
+                          hgvs_protein: varData.proteinChange || null,
+                          chromosome: varData.chromosome || null,
+                          position_vcf: varData.positionVcf ? Number(varData.positionVcf) : null,
+                          ref_allele: varData.refAllele || null,
+                          alt_allele: varData.altAllele || null,
+                          clinical_significance: varData.clinicalSignificance,
+                          review_status_clinvar: varData.reviewStatus,
+                          gold_stars: varData.goldStars,
+                        },
+                        provenance: {
+                          source_id: "ClinVar-Dynamic-v1.0",
+                          retrieval_date: new Date().toISOString(),
+                          external_ids: { clinvar_vcv: varData.clinvarVcv },
+                          references: [],
+                        },
+                        changeSummary: `Initial draft revision for variant ${varData.clinvarVcv} with verified molecular nomenclature`,
+                        autoSubmitForReview: false,
+                      });
+                    } else {
+                      await proposeIngestionRevision({
+                        entityType: "variant",
+                        entityId: vId,
+                        expectedVersionLock: Number((variant as any).version_lock || 1),
+                        data: {
+                          clinvar_vcv: varData.clinvarVcv,
+                          preferred_name: varData.preferredName,
+                          assembly: varData.assembly || "GRCh38",
+                          transcript_version: null,
+                          hgvs_cdna: varData.cdnaChange || varData.preferredName,
+                          hgvs_protein: varData.proteinChange || null,
+                          chromosome: varData.chromosome || null,
+                          position_vcf: varData.positionVcf ? Number(varData.positionVcf) : null,
+                          ref_allele: varData.refAllele || null,
+                          alt_allele: varData.altAllele || null,
+                          clinical_significance: varData.clinicalSignificance,
+                          review_status_clinvar: varData.reviewStatus,
+                          gold_stars: varData.goldStars,
+                        },
+                        provenance: {
+                          source_id: "ClinVar-Dynamic-v1.0",
+                          retrieval_date: new Date().toISOString(),
+                          external_ids: { clinvar_vcv: varData.clinvarVcv },
+                          references: [],
+                        },
+                        changeSummary: `Corrected molecular nomenclature and pathogenicity for variant ${varData.clinvarVcv}`,
+                        autoSubmitForReview: false,
+                      });
+                    }
+                  } catch (vRevErr: any) {
+                    console.warn(`[Variant Revision Warn] Could not record revision for variant ${varData.clinvarVcv}: ${vRevErr.message}`);
                   }
                 }
 
@@ -632,22 +899,30 @@ export async function runDynamicIngestion(
                   ON CONFLICT (variant_id, gene_id) DO NOTHING
                 `;
 
-                // Link Variant-Disease
-                await sql`
-                  INSERT INTO genomics.variant_disease_relationships (
-                    variant_id, disease_id, clinical_significance,
-                    review_status_clinvar, gold_stars, source_evidence
-                  )
-                  VALUES (
-                    ${vId}, ${diseaseId}, ${varData.clinicalSignificance},
-                    ${varData.reviewStatus}, ${varData.goldStars},
-                    ${JSON.stringify({ variationId: varId, source: "ClinVar" })}::jsonb
-                  )
-                  ON CONFLICT (variant_id, disease_id) DO UPDATE SET
-                    clinical_significance = EXCLUDED.clinical_significance,
-                    review_status_clinvar = EXCLUDED.review_status_clinvar,
-                    gold_stars = EXCLUDED.gold_stars
-                `;
+                // Link Variant-Disease only for supported, non-quarantined variants
+                if (!isUnsupported) {
+                  await sql`
+                    INSERT INTO genomics.variant_disease_relationships (
+                      variant_id, disease_id, clinical_significance,
+                      review_status_clinvar, gold_stars, source_evidence
+                    )
+                    VALUES (
+                      ${vId}, ${diseaseId}, ${varData.clinicalSignificance},
+                      ${varData.reviewStatus}, ${varData.goldStars},
+                      ${JSON.stringify({ variationId: varId, source: "ClinVar" })}::jsonb
+                    )
+                    ON CONFLICT (variant_id, disease_id) DO UPDATE SET
+                      clinical_significance = EXCLUDED.clinical_significance,
+                      review_status_clinvar = EXCLUDED.review_status_clinvar,
+                      gold_stars = EXCLUDED.gold_stars
+                  `;
+                } else {
+                  // Ensure quarantined/unsupported variant is not linked to active disease
+                  await sql`
+                    DELETE FROM genomics.variant_disease_relationships
+                    WHERE variant_id = ${vId} AND disease_id = ${diseaseId}
+                  `;
+                }
 
                 // Insert ClinVar clinical assertion
                 const rcvAccession = `RCV_${varId}`;

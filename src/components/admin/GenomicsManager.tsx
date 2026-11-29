@@ -475,7 +475,13 @@ export function GenomicsManager({ userRole: propRole, userEmail: propEmail }: Ge
                           </span>
                         </td>
                         <td className="px-3 py-2 font-mono">
-                          {rec.latest_revision_number ? `v${rec.latest_revision_number} (${rec.latest_revision_state})` : "legacy"}
+                          {rec.latest_revision_number
+                            ? `v${rec.latest_revision_number} (${rec.latest_revision_state})`
+                            : rec.is_published
+                            ? "legacy published"
+                            : rec.review_status
+                            ? String(rec.review_status).replace(/_/g, " ")
+                            : "draft"}
                         </td>
                         <td className="px-3 py-2 font-mono">v{rec.version_lock ?? 1}</td>
                         <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
@@ -575,7 +581,18 @@ export function GenomicsManager({ userRole: propRole, userEmail: propEmail }: Ge
                 <tbody>
                   {queueItems.map((rev) => (
                     <tr key={rev.id} className="border-b border-border/60">
-                      <td className="px-3 py-2 font-mono">{rev.entity_type}</td>
+                      <td className="px-3 py-2 font-mono">
+                        <div>
+                          <span className="font-semibold text-foreground">
+                            {(rev.payload as any)?.name ||
+                              (rev.payload as any)?.symbol ||
+                              (rev.payload as any)?.preferred_name ||
+                              (rev.payload as any)?.title ||
+                              rev.entity_type}
+                          </span>
+                          <span className="block text-[10px] text-muted-foreground uppercase">{rev.entity_type}</span>
+                        </div>
+                      </td>
                       <td className="px-3 py-2 font-mono">v{rev.revision_number}</td>
                       <td className="px-3 py-2">
                         <span className={`border px-1.5 py-0.5 font-mono text-[10px] uppercase ${statusBadgeClass(rev.state)}`}>
@@ -592,7 +609,11 @@ export function GenomicsManager({ userRole: propRole, userEmail: propEmail }: Ge
                             setDrawerEntity({
                               type: rev.entity_type,
                               id: rev.entity_id,
-                              label: `${rev.entity_type} (${rev.entity_id.slice(0, 8)})`,
+                              label:
+                                (rev.payload as any)?.name ||
+                                (rev.payload as any)?.symbol ||
+                                (rev.payload as any)?.preferred_name ||
+                                `${rev.entity_type} (${rev.entity_id.slice(0, 8)})`,
                             })
                           }
                           className="border border-blue/40 bg-blue/5 px-2.5 py-1 text-[11px] font-medium text-blue cursor-pointer"

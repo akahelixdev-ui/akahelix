@@ -630,9 +630,10 @@ async function applyPublishedPayload(
       `UPDATE genomics.diseases
        SET slug=$1, name=$2, concept_id=$3, omim_id=$4, orpha_code=$5, mondo_id=$6, icd10=$7,
            inheritance_mode=$8, definition=$9, curated_summary=$10, clinical_synopsis=$11,
+           diagnostic_procedures=$12, clinical_biochemical_findings=$13, treatment_management=$14,
            review_status='published', is_published=true, is_quarantined=false,
-           published_revision_id=$12, version_lock=version_lock+1, updated_at=NOW()
-       WHERE id=$13`,
+           published_revision_id=$15, version_lock=version_lock+1, updated_at=NOW()
+       WHERE id=$16`,
       [
         payload.slug,
         payload.name,
@@ -645,6 +646,9 @@ async function applyPublishedPayload(
         payload.definition ?? null,
         payload.curated_summary ?? null,
         JSON.stringify(payload.clinical_synopsis || {}),
+        JSON.stringify(payload.diagnostic_procedures || []),
+        JSON.stringify(payload.clinical_biochemical_findings || []),
+        JSON.stringify(payload.treatment_management || {}),
         revisionId,
         entityId,
       ]
@@ -951,6 +955,22 @@ export async function submitRevisionForReview(params: {
     throw new VersioningError(409, "INVALID_STATE_TRANSITION", `Only 'draft' revisions can be submitted for review (current: ${(rev as any).state}).`);
   }
 
+  // Prevent submission of superseded/outdated revisions
+  const [newerRev] = await sql`
+    SELECT id, revision_number FROM genomics.record_revisions
+    WHERE entity_type = ${(rev as any).entity_type}
+      AND entity_id = ${(rev as any).entity_id}::uuid
+      AND revision_number > ${(rev as any).revision_number}
+    LIMIT 1
+  `;
+  if (newerRev) {
+    throw new VersioningError(
+      409,
+      "SUPERSEDED_REVISION",
+      `Cannot submit revision #${(rev as any).revision_number} for review because it has been superseded by revision #${(newerRev as any).revision_number}.`
+    );
+  }
+
   const [updated] = await sql`
     UPDATE genomics.record_revisions SET state = 'in_review' WHERE id = ${params.revisionId}::uuid RETURNING *
   `;
@@ -978,6 +998,22 @@ export async function reviewRevision(params: {
   if (!rev) throw new VersioningError(404, "NOT_FOUND", "Revision not found.");
   if ((rev as any).state !== "in_review") {
     throw new VersioningError(409, "INVALID_STATE_TRANSITION", `Only 'in_review' revisions can be reviewed (current: ${(rev as any).state}).`);
+  }
+
+  // Prevent reviewing superseded/outdated revisions
+  const [newerRev] = await sql`
+    SELECT id, revision_number FROM genomics.record_revisions
+    WHERE entity_type = ${(rev as any).entity_type}
+      AND entity_id = ${(rev as any).entity_id}::uuid
+      AND revision_number > ${(rev as any).revision_number}
+    LIMIT 1
+  `;
+  if (newerRev) {
+    throw new VersioningError(
+      409,
+      "SUPERSEDED_REVISION",
+      `Cannot ${params.decision} revision #${(rev as any).revision_number} because it has been superseded by revision #${(newerRev as any).revision_number}.`
+    );
   }
 
   // Self-approval prevention
@@ -1049,6 +1085,22 @@ export async function publishRevision(params: {
     if (rowRes.rows.length === 0) {
       throw new VersioningError(404, "NOT_FOUND", "Target entity not found.");
     }
+
+    // Prevent publishing of superseded revisions
+    const newerRevRes = await client.query(
+      `SELECT id, revision_number FROM genomics.record_revisions
+       WHERE entity_type = $1 AND entity_id = $2 AND revision_number > $3
+       LIMIT 1`,
+      [rev.entity_type, rev.entity_id, rev.revision_number]
+    );
+    if (newerRevRes.rows.length > 0) {
+      throw new VersioningError(
+        409,
+        "SUPERSEDED_REVISION",
+        `Cannot publish revision #${rev.revision_number} because it has been superseded by revision #${newerRevRes.rows[0].revision_number}.`
+      );
+    }
+
     if (
       typeof params.expectedVersionLock === "number" &&
       Number(rowRes.rows[0].version_lock) !== params.expectedVersionLock
@@ -1311,9 +1363,51 @@ export async function getWorkspaceStats(databaseUrl?: string) {
       (SELECT count(*)::int FROM genomics.variant_disease_relationships) AS variant_disease,
       (SELECT count(*)::int FROM genomics.disease_phenotype_relationships) AS disease_phenotype,
       (SELECT count(*)::int FROM genomics.variants WHERE is_quarantined = true) AS quarantined_variants,
-      (SELECT count(*)::int FROM genomics.record_revisions WHERE state = 'draft') AS draft_revisions,
-      (SELECT count(*)::int FROM genomics.record_revisions WHERE state = 'in_review') AS pending_reviews,
-      (SELECT count(*)::int FROM genomics.record_revisions WHERE state = 'approved') AS approved_revisions
+      (
+        SELECT count(*)::int FROM genomics.record_revisions r
+        WHERE r.state = 'draft' AND (
+          (r.entity_type = 'disease' AND EXISTS (SELECT 1 FROM genomics.diseases d WHERE d.id = r.entity_id))
+          OR (r.entity_type = 'gene' AND EXISTS (SELECT 1 FROM genomics.genes g WHERE g.id = r.entity_id))
+          OR (r.entity_type = 'variant' AND EXISTS (SELECT 1 FROM genomics.variants v WHERE v.id = r.entity_id))
+          OR (r.entity_type = 'phenotype' AND EXISTS (SELECT 1 FROM genomics.phenotypes p WHERE p.id = r.entity_id))
+          OR (r.entity_type = 'publication' AND EXISTS (SELECT 1 FROM genomics.publications pub WHERE pub.id = r.entity_id))
+          OR (r.entity_type = 'population_study' AND EXISTS (SELECT 1 FROM genomics.population_studies ps WHERE ps.id = r.entity_id))
+          OR (r.entity_type = 'disease_gene' AND EXISTS (SELECT 1 FROM genomics.disease_gene_relationships dgr WHERE dgr.id = r.entity_id))
+          OR (r.entity_type = 'variant_gene' AND EXISTS (SELECT 1 FROM genomics.variant_gene_relationships vgr WHERE vgr.id = r.entity_id))
+          OR (r.entity_type = 'variant_disease' AND EXISTS (SELECT 1 FROM genomics.variant_disease_relationships vdr WHERE vdr.id = r.entity_id))
+          OR (r.entity_type = 'disease_phenotype' AND EXISTS (SELECT 1 FROM genomics.disease_phenotype_relationships dpr WHERE dpr.id = r.entity_id))
+        )
+      ) AS draft_revisions,
+      (
+        SELECT count(*)::int FROM genomics.record_revisions r
+        WHERE r.state = 'in_review' AND (
+          (r.entity_type = 'disease' AND EXISTS (SELECT 1 FROM genomics.diseases d WHERE d.id = r.entity_id))
+          OR (r.entity_type = 'gene' AND EXISTS (SELECT 1 FROM genomics.genes g WHERE g.id = r.entity_id))
+          OR (r.entity_type = 'variant' AND EXISTS (SELECT 1 FROM genomics.variants v WHERE v.id = r.entity_id))
+          OR (r.entity_type = 'phenotype' AND EXISTS (SELECT 1 FROM genomics.phenotypes p WHERE p.id = r.entity_id))
+          OR (r.entity_type = 'publication' AND EXISTS (SELECT 1 FROM genomics.publications pub WHERE pub.id = r.entity_id))
+          OR (r.entity_type = 'population_study' AND EXISTS (SELECT 1 FROM genomics.population_studies ps WHERE ps.id = r.entity_id))
+          OR (r.entity_type = 'disease_gene' AND EXISTS (SELECT 1 FROM genomics.disease_gene_relationships dgr WHERE dgr.id = r.entity_id))
+          OR (r.entity_type = 'variant_gene' AND EXISTS (SELECT 1 FROM genomics.variant_gene_relationships vgr WHERE vgr.id = r.entity_id))
+          OR (r.entity_type = 'variant_disease' AND EXISTS (SELECT 1 FROM genomics.variant_disease_relationships vdr WHERE vdr.id = r.entity_id))
+          OR (r.entity_type = 'disease_phenotype' AND EXISTS (SELECT 1 FROM genomics.disease_phenotype_relationships dpr WHERE dpr.id = r.entity_id))
+        )
+      ) AS pending_reviews,
+      (
+        SELECT count(*)::int FROM genomics.record_revisions r
+        WHERE r.state = 'approved' AND (
+          (r.entity_type = 'disease' AND EXISTS (SELECT 1 FROM genomics.diseases d WHERE d.id = r.entity_id))
+          OR (r.entity_type = 'gene' AND EXISTS (SELECT 1 FROM genomics.genes g WHERE g.id = r.entity_id))
+          OR (r.entity_type = 'variant' AND EXISTS (SELECT 1 FROM genomics.variants v WHERE v.id = r.entity_id))
+          OR (r.entity_type = 'phenotype' AND EXISTS (SELECT 1 FROM genomics.phenotypes p WHERE p.id = r.entity_id))
+          OR (r.entity_type = 'publication' AND EXISTS (SELECT 1 FROM genomics.publications pub WHERE pub.id = r.entity_id))
+          OR (r.entity_type = 'population_study' AND EXISTS (SELECT 1 FROM genomics.population_studies ps WHERE ps.id = r.entity_id))
+          OR (r.entity_type = 'disease_gene' AND EXISTS (SELECT 1 FROM genomics.disease_gene_relationships dgr WHERE dgr.id = r.entity_id))
+          OR (r.entity_type = 'variant_gene' AND EXISTS (SELECT 1 FROM genomics.variant_gene_relationships vgr WHERE vgr.id = r.entity_id))
+          OR (r.entity_type = 'variant_disease' AND EXISTS (SELECT 1 FROM genomics.variant_disease_relationships vdr WHERE vdr.id = r.entity_id))
+          OR (r.entity_type = 'disease_phenotype' AND EXISTS (SELECT 1 FROM genomics.disease_phenotype_relationships dpr WHERE dpr.id = r.entity_id))
+        )
+      ) AS approved_revisions
   `;
   return counts;
 }
@@ -1421,18 +1515,42 @@ export async function listRevisionsByState(params: {
   databaseUrl?: string | undefined;
 }) {
   const sql = getSql(params.databaseUrl);
-  const limit = Math.min(100, Math.max(1, params.limit || 50));
+  const limit = Math.min(1000, Math.max(1, params.limit || 50));
   if (params.state && params.state !== "all") {
     return await sql`
-      SELECT * FROM genomics.record_revisions
-      WHERE state = ${params.state}
-      ORDER BY created_at DESC
+      SELECT r.* FROM genomics.record_revisions r
+      WHERE r.state = ${params.state}
+        AND (
+          (r.entity_type = 'disease' AND EXISTS (SELECT 1 FROM genomics.diseases d WHERE d.id = r.entity_id))
+          OR (r.entity_type = 'gene' AND EXISTS (SELECT 1 FROM genomics.genes g WHERE g.id = r.entity_id))
+          OR (r.entity_type = 'variant' AND EXISTS (SELECT 1 FROM genomics.variants v WHERE v.id = r.entity_id))
+          OR (r.entity_type = 'phenotype' AND EXISTS (SELECT 1 FROM genomics.phenotypes p WHERE p.id = r.entity_id))
+          OR (r.entity_type = 'publication' AND EXISTS (SELECT 1 FROM genomics.publications pub WHERE pub.id = r.entity_id))
+          OR (r.entity_type = 'population_study' AND EXISTS (SELECT 1 FROM genomics.population_studies ps WHERE ps.id = r.entity_id))
+          OR (r.entity_type = 'disease_gene' AND EXISTS (SELECT 1 FROM genomics.disease_gene_relationships dgr WHERE dgr.id = r.entity_id))
+          OR (r.entity_type = 'variant_gene' AND EXISTS (SELECT 1 FROM genomics.variant_gene_relationships vgr WHERE vgr.id = r.entity_id))
+          OR (r.entity_type = 'variant_disease' AND EXISTS (SELECT 1 FROM genomics.variant_disease_relationships vdr WHERE vdr.id = r.entity_id))
+          OR (r.entity_type = 'disease_phenotype' AND EXISTS (SELECT 1 FROM genomics.disease_phenotype_relationships dpr WHERE dpr.id = r.entity_id))
+        )
+      ORDER BY r.created_at DESC
       LIMIT ${limit}
     `;
   }
   return await sql`
-    SELECT * FROM genomics.record_revisions
-    ORDER BY created_at DESC
+    SELECT r.* FROM genomics.record_revisions r
+    WHERE (
+      (r.entity_type = 'disease' AND EXISTS (SELECT 1 FROM genomics.diseases d WHERE d.id = r.entity_id))
+      OR (r.entity_type = 'gene' AND EXISTS (SELECT 1 FROM genomics.genes g WHERE g.id = r.entity_id))
+      OR (r.entity_type = 'variant' AND EXISTS (SELECT 1 FROM genomics.variants v WHERE v.id = r.entity_id))
+      OR (r.entity_type = 'phenotype' AND EXISTS (SELECT 1 FROM genomics.phenotypes p WHERE p.id = r.entity_id))
+      OR (r.entity_type = 'publication' AND EXISTS (SELECT 1 FROM genomics.publications pub WHERE pub.id = r.entity_id))
+      OR (r.entity_type = 'population_study' AND EXISTS (SELECT 1 FROM genomics.population_studies ps WHERE ps.id = r.entity_id))
+      OR (r.entity_type = 'disease_gene' AND EXISTS (SELECT 1 FROM genomics.disease_gene_relationships dgr WHERE dgr.id = r.entity_id))
+      OR (r.entity_type = 'variant_gene' AND EXISTS (SELECT 1 FROM genomics.variant_gene_relationships vgr WHERE vgr.id = r.entity_id))
+      OR (r.entity_type = 'variant_disease' AND EXISTS (SELECT 1 FROM genomics.variant_disease_relationships vdr WHERE vdr.id = r.entity_id))
+      OR (r.entity_type = 'disease_phenotype' AND EXISTS (SELECT 1 FROM genomics.disease_phenotype_relationships dpr WHERE dpr.id = r.entity_id))
+    )
+    ORDER BY r.created_at DESC
     LIMIT ${limit}
   `;
 }

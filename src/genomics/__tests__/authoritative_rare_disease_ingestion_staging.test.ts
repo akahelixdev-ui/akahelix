@@ -13,8 +13,8 @@ import {
   proposeIngestionRevision,
   reviewRevision,
   publishRevision,
-  type AuthenticatedUser,
 } from "../services/versioning.server";
+import type { AuthenticatedUser } from "../services/auth.server";
 
 // Self-loading .env fallback for test runner
 if (!process.env["DATABASE_URL"]) {
@@ -89,12 +89,12 @@ describe("Authoritative Rare Disease Real Ingestion & Governance in Staging", ()
 
     // Clean any prior lock and stale test entities for alkaptonuria
     await cleanupStagingAlkaptonuria();
-  });
+  }, 30000);
 
   afterAll(async () => {
     // Teardown created rare disease entities in staging
     await cleanupStagingAlkaptonuria();
-  });
+  }, 30000);
 
   // --------------------------------------------------------------------------
   // STEP 1: Execute Real Source-Driven Ingestion

@@ -91,6 +91,29 @@ export function InheritanceBadge({
   );
 }
 
+export function BangladeshEvidenceBadge({
+  scope,
+  division,
+  className,
+}: {
+  scope?: string | null | undefined;
+  division?: string | null | undefined;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "label-mono inline-flex items-center gap-1 rounded-[2px] border border-emerald-600/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:text-emerald-300",
+        className
+      )}
+      title="Documented in Bangladeshi population cohort / BGDD framework"
+    >
+      <span aria-hidden="true">🇧🇩</span>
+      <span>BD Evidence{division ? ` · ${division}` : scope ? ` · ${scope}` : ""}</span>
+    </span>
+  );
+}
+
 export function EvidenceLevelBadge({
   level,
   className,
