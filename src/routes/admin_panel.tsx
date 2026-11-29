@@ -1,4 +1,4 @@
-import { useAuth, useClerk } from "@clerk/tanstack-react-start";
+import { SignIn, useAuth, useClerk } from "@clerk/tanstack-react-start";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -125,32 +125,43 @@ function ClerkSessionBridge({
   return null;
 }
 
-function ClerkAdminLoginForm({
-  onVerified,
-  onError,
+function ClerkSignInCard({
   loginError,
+  onSignOut,
 }: {
-  onVerified: (user: any) => void;
-  onError: (msg: string | null) => void;
   loginError: string | null;
+  onSignOut?: () => void;
 }) {
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   const clerk = useClerk();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loginLoading, setLoginLoading] = useState(false);
+
+  if (!isLoaded) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block size-6 animate-spin rounded-full border-2 border-border border-t-blue" />
+          <p className="mt-3 font-mono text-[0.75rem] text-muted-foreground">Initializing Clerk security gateway...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (isSignedIn && loginError) {
     return (
-      <div className="space-y-6">
-        <div className="border-l-2 border-red-500 pl-4 text-[0.9375rem] text-red-600">
-          {loginError}
+      <div className="space-y-6 rounded-2xl border border-red-500/30 bg-red-500/5 p-6">
+        <div className="space-y-2">
+          <span className="label-mono text-red-600">Access Denied</span>
+          <p className="text-[0.9375rem] text-red-600 font-medium">
+            {loginError}
+          </p>
         </div>
         <button
           type="button"
-          onClick={() => clerk.signOut()}
-          className="inline-flex h-11 items-center rounded-full border border-border px-6 text-sm font-medium hover:bg-muted cursor-pointer"
+          onClick={async () => {
+            if (onSignOut) onSignOut();
+            await clerk.signOut();
+          }}
+          className="inline-flex h-11 items-center rounded-full border border-border px-6 text-sm font-medium hover:bg-muted cursor-pointer transition-colors"
         >
           Sign out of active session
         </button>
@@ -158,121 +169,42 @@ function ClerkAdminLoginForm({
     );
   }
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!clerk?.loaded || !clerk?.client?.signIn) {
-      onError("Authentication gateway is initializing. Please wait a moment and try again.");
-      return;
-    }
-    setLoginLoading(true);
-    onError(null);
-
-    const inputEmail = email.trim().toLowerCase();
-    const inputPass = password.trim();
-
-    try {
-      const result = await clerk.client.signIn.create({
-        identifier: inputEmail,
-        password: inputPass,
-      });
-
-      if (result.status === "complete") {
-        await clerk.setActive({ session: result.createdSessionId });
-
-        // Retrieve Clerk session JWT to verify server-side permissions
-        const token = await clerk.session?.getToken();
-        const res = await fetch("/api/auth/session", {
-          credentials: "include",
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data?.authenticated && data?.user) {
-          onError(null);
-          onVerified(data.user);
-        } else {
-          onError(data?.message || "Access denied. Insufficient administrative privileges.");
-          await clerk.signOut().catch(() => {});
-        }
-      } else if (result.status === "needs_second_factor") {
-        onError("Multi-factor authentication (MFA) required. Please complete verification in your authenticator app.");
-      } else if (result.status === "needs_first_factor") {
-        onError("Additional identity verification required. Please check your credentials.");
-      } else {
-        onError(`Authentication status: ${result.status}. Additional verification required.`);
-      }
-    } catch (err: any) {
-      console.error("Clerk sign-in error:", err);
-      const clerkErrMsg =
-        err?.errors?.[0]?.longMessage ||
-        err?.errors?.[0]?.message ||
-        err?.message ||
-        "Invalid administrator credentials. Access is restricted to authorized personnel.";
-      onError(clerkErrMsg);
-    } finally {
-      setLoginLoading(false);
-    }
-  };
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <AdminField
-        label="Administrative identifier"
-        name="email"
-        type="email"
-        required
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
+    <div className="w-full flex justify-center">
+      <SignIn
+        routing="hash"
+        forceRedirectUrl="/admin_panel"
+        appearance={{
+          elements: {
+            rootBox: "w-full",
+            cardBox: "w-full shadow-none",
+            card: "w-full shadow-none border border-border bg-card/60 backdrop-blur-sm p-6 sm:p-8 rounded-2xl",
+            headerTitle: "font-sans font-medium text-foreground tracking-tight text-xl",
+            headerSubtitle: "text-muted-foreground text-sm font-sans",
+            formButtonPrimary:
+              "bg-blue hover:bg-blue-deep text-white font-sans text-sm rounded-full py-3.5 transition-colors shadow-none font-medium cursor-pointer",
+            formFieldInput:
+              "bg-background border-border text-foreground font-sans rounded-lg focus:border-blue focus:ring-0 text-base py-2.5",
+            formFieldLabel:
+              "text-muted-foreground font-mono text-xs uppercase tracking-wider",
+            footerActionLink: "text-blue hover:text-blue-deep font-medium",
+            identityPreviewText: "text-foreground font-sans font-medium",
+            identityPreviewEditButton: "text-blue hover:text-blue-deep",
+            dividerLine: "bg-border",
+            dividerText: "text-muted-foreground font-mono text-xs",
+            formFieldSuccessText: "text-emerald-600 font-mono text-xs",
+            formFieldErrorText: "text-red-600 font-mono text-xs",
+            alertText: "text-red-600 font-sans text-sm",
+          },
+          variables: {
+            colorPrimary: "#1946f7",
+            colorText: "inherit",
+            fontFamily: "inherit",
+            borderRadius: "0.75rem",
+          },
+        }}
       />
-
-      <div className="relative">
-        <AdminField
-          label="Security passkey"
-          name="password"
-          type={showPassword ? "text" : "password"}
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword((s) => !s)}
-          className="absolute right-0 bottom-3 text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-          tabIndex={-1}
-          aria-label={showPassword ? "Hide passkey" : "Show passkey"}
-        >
-          {showPassword ? <EyeSlash size={20} /> : <Eye size={20} />}
-        </button>
-      </div>
-
-      {loginError && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: EASE }}
-          className="border-l-2 border-red-500 pl-4 text-[0.9375rem] text-red-600"
-        >
-          {loginError}
-        </motion.div>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-6 pt-4">
-        <p className="label-mono max-w-[34ch] text-muted-foreground">
-          Direct entry for executive leadership. Credentials encrypted and synced with Lakebase Postgres.
-        </p>
-
-        <button
-          type="submit"
-          disabled={loginLoading}
-          className="group/cta inline-flex h-14 items-center gap-3 rounded-full bg-blue pl-7 pr-2 text-base font-medium text-on-blue transition-colors duration-500 hover:bg-blue-deep cursor-pointer disabled:opacity-50"
-        >
-          <span>{loginLoading ? "Authorizing..." : "Access console"}</span>
-          <span className="relative flex size-9 items-center justify-center overflow-hidden rounded-full bg-on-blue text-blue">
-            <CtaArrows />
-          </span>
-        </button>
-      </div>
-    </form>
+    </div>
   );
 }
 
@@ -713,10 +645,9 @@ function AdminPanelPage() {
               </div>
 
               {CLERK_ENABLED ? (
-                <ClerkAdminLoginForm
-                  onVerified={handleClerkVerified}
-                  onError={setLoginError}
+                <ClerkSignInCard
                   loginError={loginError}
+                  onSignOut={() => setLoginError(null)}
                 />
               ) : (
                 <NeonAdminLoginForm
