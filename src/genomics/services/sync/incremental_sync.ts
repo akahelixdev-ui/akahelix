@@ -3,6 +3,87 @@ import { ncbi } from "../ncbi/client";
 import { hgnc } from "../hgnc/client";
 import { hpo } from "../hpo/client";
 import { acquireIngestionLock, releaseIngestionLock } from "../ingestion/pipeline";
+import { updateDraftRevision, type VersionedEntityType } from "../versioning.server";
+import type { AuthenticatedUser } from "../auth.server";
+
+const SYNC_SYSTEM_ACTOR: AuthenticatedUser = {
+  id: "system-sync-worker",
+  email: "sync@akahelix.com",
+  name: "Automated Scientific Sync",
+  role: "curator",
+  sessionToken: "system_sync",
+  authProvider: "clerk",
+  mfaVerified: true,
+};
+
+async function proposeSyncRevision(params: {
+  sql: ReturnType<typeof getSql>;
+  entityType: VersionedEntityType;
+  entityRow: any;
+  proposedData: Record<string, unknown>;
+  sourceId: string;
+  changeSummary: string;
+  databaseUrl?: string | undefined;
+}): Promise<boolean> {
+  const [reg] = await params.sql`SELECT to_regclass('genomics.record_revisions')::text AS tbl`;
+  if (!(reg as any)?.tbl) {
+    return false;
+  }
+  await updateDraftRevision({
+    entityType: params.entityType,
+    entityId: params.entityRow.id,
+    expectedVersionLock: Number(params.entityRow.version_lock || 1),
+    data: proposedDataFor(params.entityType, params.entityRow, params.proposedData),
+    provenance: {
+      source_id: params.sourceId,
+      retrieval_date: new Date().toISOString(),
+      external_ids: {},
+      references: [],
+    },
+    changeSummary: params.changeSummary,
+    actor: SYNC_SYSTEM_ACTOR,
+    databaseUrl: params.databaseUrl,
+  });
+  return true;
+}
+
+function proposedDataFor(
+  entityType: VersionedEntityType,
+  row: any,
+  updates: Record<string, unknown>
+): Record<string, unknown> {
+  if (entityType === "gene") {
+    return {
+      symbol: row.symbol,
+      name: row.name,
+      hgnc_id: updates["hgnc_id"] ?? row.hgnc_id,
+      entrez_gene_id: row.entrez_gene_id,
+      chromosome: row.chromosome,
+      gene_type: row.gene_type || "protein-coding",
+    };
+  }
+  if (entityType === "variant") {
+    return {
+      clinvar_vcv: row.clinvar_vcv,
+      preferred_name: row.preferred_name,
+      assembly: row.assembly || "GRCh38",
+      transcript_version: row.transcript_version || null,
+      hgvs_cdna: row.hgvs_cdna || null,
+      chromosome: row.chromosome || null,
+      position_vcf: row.position_vcf ? Number(row.position_vcf) : null,
+      ref_allele: row.ref_allele || null,
+      alt_allele: row.alt_allele || null,
+      clinical_significance: updates["clinical_significance"] ?? row.clinical_significance,
+      review_status_clinvar: updates["review_status_clinvar"] ?? row.review_status_clinvar,
+      gold_stars: updates["gold_stars"] ?? row.gold_stars ?? 0,
+    };
+  }
+  return {
+    pmid: row.pmid,
+    title: updates["title"] ?? row.title,
+    journal: updates["journal"] ?? row.journal,
+  };
+}
 
 function getSql() {
   const url = process.env["DATABASE_URL"];
@@ -159,7 +240,7 @@ export async function runIncrementalSync(
     await recordCheckpoint(jobId, "sync_hgnc", "running", 15);
 
     const activeGenes = await sql`
-      SELECT id, symbol, entrez_gene_id, hgnc_id, chromosome
+      SELECT *
       FROM genomics.genes
       WHERE is_published = true AND (is_quarantined IS FALSE OR is_quarantined IS NULL)
       ORDER BY symbol ASC
@@ -171,12 +252,22 @@ export async function runIncrementalSync(
       try {
         const hgncData = await hgnc.getGeneBySymbol(gene.symbol);
         if (hgncData && hgncData.hgncId && hgncData.hgncId !== gene.hgnc_id) {
-          await sql`
-            UPDATE genomics.genes
-            SET hgnc_id = ${hgncData.hgncId},
-                updated_at = NOW()
-            WHERE id = ${gene.id}
-          `;
+          const proposed = await proposeSyncRevision({
+            sql,
+            entityType: "gene",
+            entityRow: gene,
+            proposedData: { hgnc_id: hgncData.hgncId },
+            sourceId: "hgnc",
+            changeSummary: `Automated HGNC sync proposed hgnc_id update: ${gene.hgnc_id || "none"} -> ${hgncData.hgncId}`,
+          });
+          if (!proposed) {
+            await sql`
+              UPDATE genomics.genes
+              SET hgnc_id = ${hgncData.hgncId},
+                  updated_at = NOW()
+              WHERE id = ${gene.id}
+            `;
+          }
           genesSynced++;
         } else {
           genesSynced++;
@@ -276,17 +367,32 @@ export async function runIncrementalSync(
                 lastSyncedAt: new Date().toISOString(),
               };
 
-              // Update variant in database
-              await sql`
-                UPDATE genomics.variants
-                SET clinical_significance = ${latestSig || currentSig},
-                    gold_stars = ${latestStars ?? currentStars},
-                    review_status_clinvar = ${latestReview || currentReview},
-                    source_record = ${JSON.stringify(mergedSourceRecord)}::jsonb,
-                    source_retrieval_date = NOW(),
-                    updated_at = NOW()
-                WHERE id = ${v.id}
-              `;
+              // Propose draft revision instead of silently overwriting published variant when versioning is active
+              const proposed = await proposeSyncRevision({
+                sql,
+                entityType: "variant",
+                entityRow: v,
+                proposedData: {
+                  clinical_significance: latestSig || currentSig,
+                  gold_stars: latestStars ?? currentStars,
+                  review_status_clinvar: latestReview || currentReview,
+                },
+                sourceId: "clinvar",
+                changeSummary: `Automated ClinVar sync proposed update: ${currentSig} (${currentStars}*) -> ${latestSig} (${latestStars}*)`,
+              });
+
+              if (!proposed) {
+                await sql`
+                  UPDATE genomics.variants
+                  SET clinical_significance = ${latestSig || currentSig},
+                      gold_stars = ${latestStars ?? currentStars},
+                      review_status_clinvar = ${latestReview || currentReview},
+                      source_record = ${JSON.stringify(mergedSourceRecord)}::jsonb,
+                      source_retrieval_date = NOW(),
+                      updated_at = NOW()
+                  WHERE id = ${v.id}
+                `;
+              }
 
               // Record in audit log
               await sql`
@@ -321,19 +427,32 @@ export async function runIncrementalSync(
     if (await checkCancellation(jobId)) throw new Error("SYNC_CANCELLED");
     await recordCheckpoint(jobId, "sync_pubmed", "running", 80);
 
-    const activePubs = await sql`SELECT id, pmid, title FROM genomics.publications LIMIT 10`;
+    const activePubs = await sql`SELECT * FROM genomics.publications LIMIT 10`;
     for (const pub of activePubs as any[]) {
       if (await checkCancellation(jobId)) throw new Error("SYNC_CANCELLED");
 
       try {
         const pubData = await ncbi.getPubMedArticle(pub.pmid);
         if (pubData && pubData.title && pubData.title !== pub.title) {
-          await sql`
-            UPDATE genomics.publications
-            SET title = ${pubData.title},
-                journal = COALESCE(${pubData.journal}, journal)
-            WHERE id = ${pub.id}
-          `;
+          const proposed = await proposeSyncRevision({
+            sql,
+            entityType: "publication",
+            entityRow: pub,
+            proposedData: {
+              title: pubData.title,
+              journal: pubData.journal || pub.journal,
+            },
+            sourceId: "pubmed",
+            changeSummary: `Automated PubMed sync proposed title/journal update for PMID ${pub.pmid}`,
+          });
+          if (!proposed) {
+            await sql`
+              UPDATE genomics.publications
+              SET title = ${pubData.title},
+                  journal = COALESCE(${pubData.journal}, journal)
+              WHERE id = ${pub.id}
+            `;
+          }
         }
         publicationsSynced++;
       } catch (err: any) {

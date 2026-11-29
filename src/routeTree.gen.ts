@@ -24,6 +24,8 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TrackRecordRouteImport } from './routes/track-record'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiGenomicsRouteImport } from './routes/api/genomics'
+import { Route as ApiGenomicsImportsRouteImport } from './routes/api/genomics-imports'
+import { Route as ApiGenomicsRevisionsRouteImport } from './routes/api/genomics-revisions'
 import { Route as ApiInngestRouteImport } from './routes/api/inngest'
 import { Route as GenomicsIndexRouteImport } from './routes/genomics/index'
 import { Route as GenomicsResearchRouteImport } from './routes/genomics/research'
@@ -113,6 +115,16 @@ const ApiGenomicsRoute = ApiGenomicsRouteImport.update({
   path: '/api/genomics',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGenomicsImportsRoute = ApiGenomicsImportsRouteImport.update({
+  id: '/api/genomics-imports',
+  path: '/api/genomics-imports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGenomicsRevisionsRoute = ApiGenomicsRevisionsRouteImport.update({
+  id: '/api/genomics-revisions',
+  path: '/api/genomics-revisions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiInngestRoute = ApiInngestRouteImport.update({
   id: '/api/inngest',
   path: '/api/inngest',
@@ -195,6 +207,8 @@ export interface FileRoutesByFullPath {
   '/track-record': typeof TrackRecordRoute
   '/api/chat': typeof ApiChatRoute
   '/api/genomics': typeof ApiGenomicsRoute
+  '/api/genomics-imports': typeof ApiGenomicsImportsRoute
+  '/api/genomics-revisions': typeof ApiGenomicsRevisionsRoute
   '/api/inngest': typeof ApiInngestRoute
   '/genomics/research': typeof GenomicsResearchRoute
   '/genomics/search': typeof GenomicsSearchRoute
@@ -224,6 +238,8 @@ export interface FileRoutesByTo {
   '/track-record': typeof TrackRecordRoute
   '/api/chat': typeof ApiChatRoute
   '/api/genomics': typeof ApiGenomicsRoute
+  '/api/genomics-imports': typeof ApiGenomicsImportsRoute
+  '/api/genomics-revisions': typeof ApiGenomicsRevisionsRoute
   '/api/inngest': typeof ApiInngestRoute
   '/genomics/research': typeof GenomicsResearchRoute
   '/genomics/search': typeof GenomicsSearchRoute
@@ -255,6 +271,8 @@ export interface FileRoutesById {
   '/track-record': typeof TrackRecordRoute
   '/api/chat': typeof ApiChatRoute
   '/api/genomics': typeof ApiGenomicsRoute
+  '/api/genomics-imports': typeof ApiGenomicsImportsRoute
+  '/api/genomics-revisions': typeof ApiGenomicsRevisionsRoute
   '/api/inngest': typeof ApiInngestRoute
   '/genomics/research': typeof GenomicsResearchRoute
   '/genomics/search': typeof GenomicsSearchRoute
@@ -287,6 +305,8 @@ export interface FileRouteTypes {
     | '/track-record'
     | '/api/chat'
     | '/api/genomics'
+    | '/api/genomics-imports'
+    | '/api/genomics-revisions'
     | '/api/inngest'
     | '/genomics/research'
     | '/genomics/search'
@@ -316,6 +336,8 @@ export interface FileRouteTypes {
     | '/track-record'
     | '/api/chat'
     | '/api/genomics'
+    | '/api/genomics-imports'
+    | '/api/genomics-revisions'
     | '/api/inngest'
     | '/genomics/research'
     | '/genomics/search'
@@ -346,6 +368,8 @@ export interface FileRouteTypes {
     | '/track-record'
     | '/api/chat'
     | '/api/genomics'
+    | '/api/genomics-imports'
+    | '/api/genomics-revisions'
     | '/api/inngest'
     | '/genomics/research'
     | '/genomics/search'
@@ -377,6 +401,8 @@ export interface RootRouteChildren {
   TrackRecordRoute: typeof TrackRecordRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiGenomicsRoute: typeof ApiGenomicsRoute
+  ApiGenomicsImportsRoute: typeof ApiGenomicsImportsRoute
+  ApiGenomicsRevisionsRoute: typeof ApiGenomicsRevisionsRoute
   ApiInngestRoute: typeof ApiInngestRoute
   GenomicsResearchRoute: typeof GenomicsResearchRoute
   GenomicsSearchRoute: typeof GenomicsSearchRoute
@@ -495,6 +521,20 @@ declare module '@tanstack/react-router' {
       path: '/api/genomics'
       fullPath: '/api/genomics'
       preLoaderRoute: typeof ApiGenomicsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/genomics-imports': {
+      id: '/api/genomics-imports'
+      path: '/api/genomics-imports'
+      fullPath: '/api/genomics-imports'
+      preLoaderRoute: typeof ApiGenomicsImportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/genomics-revisions': {
+      id: '/api/genomics-revisions'
+      path: '/api/genomics-revisions'
+      fullPath: '/api/genomics-revisions'
+      preLoaderRoute: typeof ApiGenomicsRevisionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/inngest': {
@@ -621,6 +661,8 @@ const rootRouteChildren: RootRouteChildren = {
   TrackRecordRoute: TrackRecordRoute,
   ApiChatRoute: ApiChatRoute,
   ApiGenomicsRoute: ApiGenomicsRoute,
+  ApiGenomicsImportsRoute: ApiGenomicsImportsRoute,
+  ApiGenomicsRevisionsRoute: ApiGenomicsRevisionsRoute,
   ApiInngestRoute: ApiInngestRoute,
   GenomicsResearchRoute: GenomicsResearchRoute,
   GenomicsSearchRoute: GenomicsSearchRoute,

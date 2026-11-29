@@ -19,6 +19,7 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.109",
     "@ai-sdk/react": "^4.0.167",
+    "@clerk/tanstack-react-start": "^1.7.22",
     "@hookform/resolvers": "^5.2.2",
     "@neon/auth": "^0.8.2",
     "@neon/config": "^1.11.3",
@@ -86,6 +87,7 @@
     "use-stick-to-bottom": "^1.1.6",
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.0.2",
+    "xlsx": "^0.18.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {

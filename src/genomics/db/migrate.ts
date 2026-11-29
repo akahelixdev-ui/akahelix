@@ -16,10 +16,43 @@ function splitSqlStatements(sql: string): string[] {
     })
     .join("\n");
 
-  return cleaned
-    .split(";")
-    .map((stmt) => stmt.trim())
-    .filter((stmt) => stmt.length > 0);
+  const statements: string[] = [];
+  let current = "";
+  let inDollarQuote = false;
+  let inSingleQuote = false;
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    const next = cleaned[i + 1];
+
+    if (!inSingleQuote && ch === "$" && next === "$") {
+      inDollarQuote = !inDollarQuote;
+      current += "$$";
+      i++;
+      continue;
+    }
+    if (!inDollarQuote && ch === "'") {
+      if (inSingleQuote && next === "'") {
+        current += "''";
+        i++;
+        continue;
+      }
+      inSingleQuote = !inSingleQuote;
+      current += ch;
+      continue;
+    }
+    if (!inDollarQuote && !inSingleQuote && ch === ";") {
+      const trimmed = current.trim();
+      if (trimmed.length > 0) statements.push(trimmed);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+
+  const tail = current.trim();
+  if (tail.length > 0) statements.push(tail);
+  return statements;
 }
 
 export async function runGenomicsMigrations(databaseUrl?: string) {

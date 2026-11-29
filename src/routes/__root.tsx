@@ -1,3 +1,4 @@
+import { ClerkProvider } from "@clerk/tanstack-react-start";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -171,7 +172,19 @@ function RootComponent() {
     };
   }, []);
 
-  return (
+  const clerkPublishableKey =
+    (typeof import.meta !== "undefined" && import.meta.env
+      ? import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ||
+        import.meta.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+      : undefined) ||
+    (typeof process !== "undefined" && process.env
+      ? process.env.VITE_CLERK_PUBLISHABLE_KEY ||
+        process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+        process.env.CLERK_PUBLISHABLE_KEY
+      : undefined) ||
+    "";
+
+  const appTree = (
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <SmoothScroll />
@@ -185,4 +198,10 @@ function RootComponent() {
       </MotionConfig>
     </QueryClientProvider>
   );
+
+  if (clerkPublishableKey) {
+    return <ClerkProvider publishableKey={clerkPublishableKey}>{appTree}</ClerkProvider>;
+  }
+
+  return appTree;
 }

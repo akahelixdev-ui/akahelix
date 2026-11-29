@@ -1,970 +1,682 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  Database,
-  FirstAid,
-  Dna,
-  Atom,
-  ShieldCheck,
-  Clock,
   ArrowClockwise,
+  BookOpen,
+  ChartBar,
   CheckCircle,
-  WarningCircle,
+  ClockCounterClockwise,
+  CloudArrowUp,
+  Database,
+  Dna,
+  FirstAid,
+  GitBranch,
+  Link as LinkIcon,
+  MagnifyingGlass,
   Plus,
-  ArrowSquareOut,
-  ListDashes,
-  Sliders,
-  Check,
-  X,
-  Flag,
+  ShieldCheck,
+  WarningCircle,
 } from "@phosphor-icons/react";
+import { EntityFormModal } from "./genomics/EntityFormModal";
+import { ImportCenterTab } from "./genomics/ImportCenterTab";
+import { RevisionHistoryDrawer } from "./genomics/RevisionHistoryDrawer";
+import {
+  statusBadgeClass,
+  workspaceApiGet,
+  type GenomicsRole,
+  type RevisionRecord,
+  type VersionedEntityType,
+  type WorkspaceStats,
+  type WorkspaceTab,
+} from "./genomics/types";
 
-type GenomicsSubTab =
-  | "overview"
-  | "diseases"
-  | "genes"
-  | "variants"
-  | "reviews"
-  | "sources"
-  | "imports"
-  | "audits"
-  | "classifications";
+interface GenomicsManagerProps {
+  userRole?: GenomicsRole | string | undefined;
+  userEmail?: string | undefined;
+}
 
-export function GenomicsManager() {
-  const [subTab, setSubTab] = useState<GenomicsSubTab>("overview");
-  const [loading, setLoading] = useState(true);
+const TAB_TO_ENTITY: Partial<Record<WorkspaceTab, VersionedEntityType>> = {
+  diseases: "disease",
+  genes: "gene",
+  variants: "variant",
+  phenotypes: "phenotype",
+  publications: "publication",
+  population_studies: "population_study",
+};
+
+const RELATIONSHIP_TYPES: { value: VersionedEntityType; label: string }[] = [
+  { value: "disease_gene", label: "Disease ↔ Gene" },
+  { value: "variant_gene", label: "Variant ↔ Gene" },
+  { value: "variant_disease", label: "Variant ↔ Disease" },
+  { value: "disease_phenotype", label: "Disease ↔ Phenotype" },
+];
+
+export function GenomicsManager({ userRole: propRole, userEmail: propEmail }: GenomicsManagerProps) {
+  const [tab, setTab] = useState<WorkspaceTab>("overview");
+  const [relType, setRelType] = useState<VersionedEntityType>("disease_gene");
+  const [userRole, setUserRole] = useState<GenomicsRole>((propRole as GenomicsRole) || "curator");
+  const [userEmail, setUserEmail] = useState<string>(propEmail || "");
+
+  // Overview state
+  const [stats, setStats] = useState<WorkspaceStats | null>(null);
+  const [pendingReviews, setPendingReviews] = useState<RevisionRecord[]>([]);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+
+  // Table state
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [records, setRecords] = useState<any[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [tableLoading, setTableLoading] = useState(false);
+
+  // Review queue & Audit logs state
+  const [queueState, setQueueState] = useState("in_review");
+  const [queueItems, setQueueItems] = useState<RevisionRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+
+  // Feedback & Modals
   const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<any>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [modalEntity, setModalEntity] = useState<{ type: VersionedEntityType; record: any | null } | null>(null);
+  const [drawerEntity, setDrawerEntity] = useState<{
+    type: VersionedEntityType;
+    id: string;
+    label: string;
+    versionLock?: number | undefined;
+  } | null>(null);
 
-  // Review modal state
-  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
-  const [reviewEntityType, setReviewEntityType] = useState<"disease" | "gene" | "variant" | "clinical_assertion">("variant");
-  const [reviewEntityId, setReviewEntityId] = useState("");
-  const [reviewDecision, setReviewDecision] = useState<"" | "accepted" | "flagged" | "rejected" | "modified">("");
-  const [reviewNotes, setReviewNotes] = useState("");
-  const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [reviewError, setReviewError] = useState<string | null>(null);
-  const [reviewSuccessMsg, setReviewSuccessMsg] = useState<string | null>(null);
+  // Resolve current server-verified role & email if not provided
+  useEffect(() => {
+    if (propRole && propEmail) {
+      setUserRole(propRole as GenomicsRole);
+      setUserEmail(propEmail);
+      return;
+    }
+    workspaceApiGet("/api/auth/session")
+      .then((res) => {
+        if (res?.user?.role) setUserRole(res.user.role);
+        if (res?.user?.email) setUserEmail(res.user.email);
+      })
+      .catch(() => {});
+  }, [propRole, propEmail]);
 
-  // Ingestion trigger state
-  const [isIngesting, setIsIngesting] = useState(false);
-  const [ingestResult, setIngestResult] = useState<any>(null);
+  const activeEntityType: VersionedEntityType | null =
+    tab === "relationships" ? relType : TAB_TO_ENTITY[tab] || null;
 
-  // Fetch admin genomics data (authenticated via same-origin HttpOnly neon_auth_token cookie)
-  const fetchData = async () => {
-    setLoading(true);
+  const loadOverview = async () => {
+    setOverviewLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/genomics?action=admin_overview", {
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-          throw new Error("Server authorization required. Please authenticate with clinical administrator credentials.");
-        }
-        throw new Error(`Failed to load admin overview (HTTP ${res.status})`);
-      }
-
-      const json = await res.json();
-      setData(json);
+      const [s, q] = await Promise.all([
+        workspaceApiGet<WorkspaceStats>("/api/genomics-revisions?action=workspace_stats"),
+        workspaceApiGet<{ items: RevisionRecord[] }>("/api/genomics-revisions?action=revisions_queue&state=in_review&limit=25"),
+      ]);
+      setStats(s);
+      setPendingReviews(q.items || []);
     } catch (err: any) {
-      console.error("Error loading genomics admin overview:", err);
-      setError(err.message || "Failed to load genomics database records.");
+      setError(err.message || "Failed to load workspace overview.");
     } finally {
-      setLoading(false);
+      setOverviewLoading(false);
+    }
+  };
+
+  const loadRecords = async (entityType: VersionedEntityType, targetPage = page) => {
+    setTableLoading(true);
+    setError(null);
+    try {
+      const qs = new URLSearchParams({
+        action: "workspace_records",
+        entityType,
+        page: String(targetPage),
+        limit: "15",
+        ...(search.trim() ? { search: search.trim() } : {}),
+        ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+      });
+      const res = await workspaceApiGet(`/api/genomics-revisions?${qs.toString()}`);
+      setRecords(res.items || []);
+      setTotal(res.total || 0);
+      setTotalPages(res.totalPages || 1);
+    } catch (err: any) {
+      setError(err.message || "Failed to load records.");
+    } finally {
+      setTableLoading(false);
+    }
+  };
+
+  const loadReviewQueue = async (state = queueState) => {
+    setTableLoading(true);
+    setError(null);
+    try {
+      const res = await workspaceApiGet<{ items: RevisionRecord[] }>(
+        `/api/genomics-revisions?action=revisions_queue&state=${state}&limit=50`
+      );
+      setQueueItems(res.items || []);
+    } catch (err: any) {
+      setError(err.message || "Failed to load review queue.");
+    } finally {
+      setTableLoading(false);
+    }
+  };
+
+  const loadAuditLogs = async () => {
+    setTableLoading(true);
+    setError(null);
+    try {
+      const res = await workspaceApiGet<{ items: any[] }>("/api/genomics-revisions?action=audit_logs&limit=75");
+      setAuditLogs(res.items || []);
+    } catch (err: any) {
+      setError(err.message || "Failed to load audit logs.");
+    } finally {
+      setTableLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (tab === "overview") loadOverview();
+    else if (tab === "reviews") loadReviewQueue(queueState);
+    else if (tab === "audits") loadAuditLogs();
+    else if (activeEntityType) loadRecords(activeEntityType, page);
+  }, [tab, relType, page, statusFilter, queueState]);
 
-  // Handle Review Submission
-  const handleSubmitReview = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setReviewError(null);
-    setReviewSuccessMsg(null);
-
-    if (!reviewEntityId.trim()) {
-      setReviewError("Entity accession or ID is required.");
-      return;
-    }
-    if (!reviewDecision) {
-      setReviewError("Please select an explicit review decision before submitting.");
-      return;
-    }
-    if (!reviewNotes.trim()) {
-      setReviewError("Curator notes and evidence rationale are required.");
-      return;
-    }
-
-    setReviewSubmitting(true);
-
-    try {
-      const res = await fetch("/api/genomics", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "review",
-          entityType: reviewEntityType,
-          entityId: reviewEntityId.trim(),
-          decision: reviewDecision,
-          notes: reviewNotes.trim(),
-        }),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message || errJson.error || `Failed to submit review (HTTP ${res.status})`);
-      }
-
-      const json = await res.json();
-      const resolvedLabel = json?.review?.resolved_label || reviewEntityId.trim();
-      setReviewSuccessMsg(`Review (${reviewDecision}) successfully recorded for ${reviewEntityType} ${resolvedLabel}.`);
-      setIsReviewModalOpen(false);
-      setReviewDecision("");
-      setReviewNotes("");
-      setReviewEntityId("");
-      setReviewError(null);
-      // Refresh dashboard data
-      fetchData();
-    } catch (err: any) {
-      setReviewError(err.message || "Failed to submit scientific review.");
-    } finally {
-      setReviewSubmitting(false);
-    }
+  const refreshActive = () => {
+    if (tab === "overview") loadOverview();
+    else if (tab === "reviews") loadReviewQueue(queueState);
+    else if (tab === "audits") loadAuditLogs();
+    else if (activeEntityType) loadRecords(activeEntityType, page);
   };
 
-  // Handle Ingestion Pipeline Trigger
-  const handleTriggerIngestion = async () => {
-    if (!window.confirm("Trigger automated ingestion pipeline across targeted clinical datasets?")) {
-      return;
-    }
-
-    setIsIngesting(true);
-    setIngestResult(null);
-    setError(null);
-
-    try {
-      const res = await fetch("/api/genomics", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action: "ingest" }),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message || errJson.error || `Ingestion failed (HTTP ${res.status})`);
-      }
-
-      const json = await res.json();
-      setIngestResult(json.result);
-      fetchData();
-    } catch (err: any) {
-      setError(err.message || "Ingestion pipeline trigger failed.");
-    } finally {
-      setIsIngesting(false);
-    }
-  };
-
-  const handleTriggerSync = async () => {
-    setIsIngesting(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/genomics", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action: "sync" }),
-      });
-
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message || json.error || `Failed to trigger sync (HTTP ${res.status})`);
-      setIngestResult({ message: json.message || "Background sync started", jobId: json.jobId });
-      fetchData();
-    } catch (err: any) {
-      setError(err.message || "Sync trigger failed.");
-    } finally {
-      setIsIngesting(false);
-    }
-  };
-
-  const handleCancelJob = async (jobId: string) => {
-    try {
-      const res = await fetch("/api/genomics", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action: "cancel_job", jobId, reason: "Cancelled by administrator via Admin UI" }),
-      });
-
-      if (res.ok) {
-        fetchData();
-      }
-    } catch (err: any) {
-      console.error("Cancel job error:", err);
-    }
-  };
-
-  const tabs: { id: GenomicsSubTab; label: string; count?: number }[] = [
-    { id: "overview", label: "Dashboard Overview" },
-    { id: "diseases", label: "Diseases", count: data?.diseases?.length },
-    { id: "genes", label: "Genes", count: data?.genes?.length },
-    { id: "variants", label: "Variants", count: data?.variants?.length },
-    { id: "reviews", label: "Review Queue", count: data?.reviews?.length },
-    { id: "sources", label: "Data Sources", count: data?.sources?.length },
-    { id: "imports", label: "Import History", count: data?.imports?.length },
-    { id: "classifications", label: "Classification Shifts", count: data?.classifications?.length },
-    { id: "audits", label: "Audit Ledger", count: data?.audits?.length },
+  const navItems: { id: WorkspaceTab; label: string; icon: React.ReactNode }[] = [
+    { id: "overview", label: "Overview", icon: <Database size={15} /> },
+    { id: "diseases", label: "Diseases", icon: <FirstAid size={15} /> },
+    { id: "genes", label: "Genes", icon: <Dna size={15} /> },
+    { id: "variants", label: "Variants", icon: <GitBranch size={15} /> },
+    { id: "phenotypes", label: "Phenotypes", icon: <ShieldCheck size={15} /> },
+    { id: "publications", label: "Publications", icon: <BookOpen size={15} /> },
+    { id: "population_studies", label: "Population Studies", icon: <ChartBar size={15} /> },
+    { id: "relationships", label: "Relationships", icon: <LinkIcon size={15} /> },
+    { id: "reviews", label: "Review Queue", icon: <CheckCircle size={15} /> },
+    { id: "imports", label: "Import Center", icon: <CloudArrowUp size={15} /> },
+    { id: "audits", label: "Audit Logs", icon: <ClockCounterClockwise size={15} /> },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Top Banner & Control Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-lg border border-neutral-200 shadow-2xs">
+      {/* Workspace Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full bg-[#1946f7]" />
-            <span className="text-xs font-mono font-semibold text-[#1946f7] uppercase tracking-wider">
-              Clinical Genomics Administrative Curation
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">
-            Genomics Knowledge Base Governance
-          </h1>
-          <p className="text-xs text-neutral-500 font-sans mt-0.5">
-            PostgreSQL schema <code className="font-mono text-neutral-800">genomics</code> · Server-side authorized session enforcement
+          <p className="font-mono text-[11px] uppercase tracking-wider text-blue">
+            AKAHELIX Scientist Workspace · Role: {userRole.toUpperCase()}
           </p>
+          <h2 className="text-xl font-medium tracking-tight text-foreground">
+            Scientific Record Versioning & Curation
+          </h2>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={fetchData}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono bg-white border border-neutral-300 rounded hover:bg-neutral-50 text-neutral-700 transition-colors cursor-pointer"
+            onClick={refreshActive}
+            className="inline-flex items-center gap-1.5 border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
           >
-            <ArrowClockwise size={14} className={loading ? "animate-spin" : ""} />
-            <span>Refresh</span>
+            <ArrowClockwise size={14} />
+            Refresh
           </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setReviewError(null);
-              setReviewDecision("");
-              setIsReviewModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono bg-white border border-neutral-300 rounded hover:border-[#1946f7] hover:text-[#1946f7] text-neutral-800 transition-colors cursor-pointer font-semibold"
-          >
-            <Plus size={14} />
-            <span>Log Scientific Review</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleTriggerSync}
-            disabled={isIngesting}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono bg-indigo-50 border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-100 transition-colors cursor-pointer font-medium disabled:opacity-50"
-          >
-            <ArrowClockwise size={14} className={isIngesting ? "animate-spin" : ""} />
-            <span>Incremental Sync</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleTriggerIngestion}
-            disabled={isIngesting}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono bg-[#1946f7] hover:bg-blue-700 text-white rounded transition-colors cursor-pointer font-medium disabled:opacity-50"
-          >
-            <Database size={14} />
-            <span>{isIngesting ? "Ingesting..." : "Sync NCBI Data"}</span>
-          </button>
+          {activeEntityType && (
+            <button
+              type="button"
+              onClick={() => setModalEntity({ type: activeEntityType, record: null })}
+              className="inline-flex items-center gap-1.5 bg-blue px-3.5 py-1.5 text-xs font-medium text-on-blue hover:bg-blue-deep cursor-pointer"
+            >
+              <Plus size={14} />
+              New {activeEntityType.replace("_", " ")} Draft
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Status Messages */}
-      {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-xs font-mono text-red-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <WarningCircle size={16} className="text-red-600 shrink-0" />
-            <span>{error}</span>
-          </div>
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap gap-1 border-b border-border pb-2" role="tablist">
+        {navItems.map((item) => (
           <button
+            key={item.id}
             type="button"
-            onClick={() => setError(null)}
-            className="text-red-500 hover:text-red-700 font-bold ml-4"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {reviewSuccessMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-mono text-emerald-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckCircle size={16} className="text-emerald-600 shrink-0" />
-            <span>{reviewSuccessMsg}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setReviewSuccessMsg(null)}
-            className="text-emerald-500 hover:text-emerald-700 font-bold ml-4"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {ingestResult && (
-        <div className="p-4 bg-blue/5 border border-blue/20 rounded-lg text-xs font-mono text-neutral-800">
-          <div className="font-bold text-[#1946f7] mb-1">
-            Ingestion Pipeline Finished (Job {ingestResult.jobId})
-          </div>
-          <div>
-            Ingested: {ingestResult.diseasesCount} diseases, {ingestResult.genesCount} genes,{" "}
-            {ingestResult.variantsCount} variants, {ingestResult.assertionsCount} assertions,{" "}
-            {ingestResult.publicationsCount} publications.
-          </div>
-        </div>
-      )}
-
-      {/* Sub-tab Navigation */}
-      <div className="border-b border-neutral-200 overflow-x-auto scrollbar-none flex space-x-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setSubTab(tab.id)}
-            className={`px-3.5 py-2 text-xs font-mono rounded-t-lg transition-colors border-t border-l border-r whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-              subTab === tab.id
-                ? "bg-white border-neutral-200 text-[#1946f7] font-bold border-b-white -mb-px z-10"
-                : "border-transparent text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
+            role="tab"
+            aria-selected={tab === item.id}
+            onClick={() => {
+              setTab(item.id);
+              setPage(1);
+              setSearch("");
+              setStatusFilter("all");
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              tab === item.id
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
-            <span>{tab.label}</span>
-            {typeof tab.count === "number" && (
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  subTab === tab.id ? "bg-blue/10 text-[#1946f7]" : "bg-neutral-200 text-neutral-600"
-                }`}
-              >
-                {tab.count}
-              </span>
-            )}
+            {item.icon}
+            <span>{item.label}</span>
           </button>
         ))}
       </div>
 
-      {/* Tab Panels */}
-      <div className="bg-white border border-neutral-200 rounded-b-lg rounded-tr-lg p-6 shadow-2xs min-h-[400px]">
-        {loading && !data ? (
-          <div className="py-20 text-center font-mono text-xs text-neutral-400 animate-pulse">
-            Loading administrative genomics data from Neon PostgreSQL...
-          </div>
-        ) : (
-          <>
-            {/* 1. Overview SubTab */}
-            {subTab === "overview" && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {(
-                    [
-                      { key: "diseases", label: "Diseases", fallback: data?.diseases?.length || 0 },
-                      { key: "genes", label: "Target Genes", fallback: data?.genes?.length || 0 },
-                      { key: "variants", label: "Variants", fallback: data?.variants?.length || 0 },
-                      { key: "assertions", label: "Clinical Assertions", fallback: data?.assertionsCount || 0 },
-                    ] as const
-                  ).map((item) => {
-                    const b = data?.recordBreakdown?.[item.key] || {
-                      total: item.fallback,
-                      public: item.fallback,
-                      quarantined: 0,
-                      approved: 0,
-                    };
-                    return (
-                      <div key={item.key} className="p-4 bg-neutral-50 rounded border border-neutral-200">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-mono text-neutral-500 uppercase">
-                            {item.label}
-                          </span>
-                          <span className="text-[10px] font-mono text-neutral-400">
-                            TOTAL: {b.total}
-                          </span>
-                        </div>
-                        <div className="text-2xl font-bold font-mono text-neutral-900 mt-1">
-                          {b.public}{" "}
-                          <span className="text-xs font-normal text-neutral-500">public</span>
-                        </div>
-                        <div className="mt-2 pt-2 border-t border-neutral-200 flex items-center justify-between text-[10px] font-mono">
-                          <span className="text-emerald-700">
-                            Approved: <strong>{b.approved}</strong>
-                          </span>
-                          <span className={b.quarantined > 0 ? "text-amber-700" : "text-neutral-400"}>
-                            Quarantined: <strong>{b.quarantined}</strong>
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+      {/* Feedback Banners */}
+      {error && (
+        <div className="flex items-start gap-2 border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          <WarningCircle size={18} className="mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      {successMsg && (
+        <div className="flex items-center justify-between border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <span>{successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg(null)} className="font-mono text-xs underline cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Latest Ingestion */}
-                  <div className="border border-neutral-200 rounded-lg p-4">
-                    <h3 className="text-xs font-mono uppercase font-semibold text-neutral-700 mb-3 flex items-center gap-1.5">
-                      <Clock size={14} className="text-[#1946f7]" />
-                      <span>Latest Ingestion Pipeline Execution</span>
-                    </h3>
-                    {data?.imports && data.imports.length > 0 ? (
-                      <div className="space-y-2 text-xs font-mono">
-                        <div className="flex justify-between">
-                          <span className="text-neutral-500">Job ID:</span>
-                          <span className="text-neutral-800 truncate max-w-[200px]">{data.imports[0].id}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-neutral-500">Status:</span>
-                          <span className="px-1.5 py-0.5 rounded text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
-                            {data.imports[0].status}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-neutral-500">Records Ingested:</span>
-                          <span className="text-neutral-800 font-bold">{data.imports[0].records_ingested}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-neutral-500">Timestamp:</span>
-                          <span className="text-neutral-600">
-                            {new Date(data.imports[0].created_at).toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-neutral-400 font-mono">No ingestion jobs run yet.</p>
-                    )}
+      {/* TAB: OVERVIEW */}
+      {tab === "overview" && (
+        <div className="space-y-6">
+          {overviewLoading ? (
+            <p className="font-mono text-xs text-muted-foreground">Loading live database metrics...</p>
+          ) : stats ? (
+            <>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                {[
+                  { label: "Diseases", value: stats.diseases },
+                  { label: "Genes", value: stats.genes },
+                  { label: "Variants", value: stats.variants },
+                  { label: "Phenotypes", value: stats.phenotypes },
+                  { label: "Publications", value: stats.publications },
+                  { label: "Population Studies", value: stats.population_studies ?? 0 },
+                  { label: "Disease↔Gene", value: stats.disease_gene },
+                  { label: "Variant↔Gene", value: stats.variant_gene },
+                  { label: "Draft Revisions", value: stats.draft_revisions },
+                  { label: "Pending Reviews", value: stats.pending_reviews },
+                  { label: "Approved (Unpublished)", value: stats.approved_revisions },
+                ].map((m) => (
+                  <div key={m.label} className="border border-border bg-background p-3">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{m.label}</p>
+                    <p className="mt-1 font-mono text-xl font-semibold text-foreground">{m.value}</p>
                   </div>
-
-                  {/* Schema Status */}
-                  <div className="border border-neutral-200 rounded-lg p-4">
-                    <h3 className="text-xs font-mono uppercase font-semibold text-neutral-700 mb-3 flex items-center gap-1.5">
-                      <ShieldCheck size={14} className="text-[#1946f7]" />
-                      <span>PostgreSQL Governance & Integrity</span>
-                    </h3>
-                    <div className="space-y-2 text-xs font-mono text-neutral-600">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle size={14} className="text-emerald-600" />
-                        <span>Schema <code className="text-neutral-900 font-bold">genomics</code>: Active & Migrated</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle size={14} className="text-emerald-600" />
-                        <span>Neon Auth Session Enforcement: Enabled</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle size={14} className="text-emerald-600" />
-                        <span>Provenance Separation: Source Records Isolated</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle size={14} className="text-emerald-600" />
-                        <span>Public API Rate Limiting: 3 req/sec Active</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                ))}
               </div>
-            )}
 
-            {/* 2. Diseases SubTab */}
-            {subTab === "diseases" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase text-[10px]">
-                      <th className="py-2.5 px-3">Disease Name</th>
-                      <th className="py-2.5 px-3">Concept ID</th>
-                      <th className="py-2.5 px-3">OMIM</th>
-                      <th className="py-2.5 px-3">Inheritance</th>
-                      <th className="py-2.5 px-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {data?.diseases?.map((d: any) => (
-                      <tr key={d.id} className="hover:bg-neutral-50">
-                        <td className="py-3 px-3 font-semibold text-neutral-900">{d.name}</td>
-                        <td className="py-3 px-3 text-neutral-600">{d.concept_id || "—"}</td>
-                        <td className="py-3 px-3 text-neutral-800">{d.omim_id || "—"}</td>
-                        <td className="py-3 px-3 text-neutral-600">{d.inheritance_mode || "—"}</td>
-                        <td className="py-3 px-3">
-                          <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            {d.is_published ? "Published" : "Draft"}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* 3. Genes SubTab */}
-            {subTab === "genes" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase text-[10px]">
-                      <th className="py-2.5 px-3">Symbol</th>
-                      <th className="py-2.5 px-3">Full Name</th>
-                      <th className="py-2.5 px-3">Chr / Cytoband</th>
-                      <th className="py-2.5 px-3">Entrez ID</th>
-                      <th className="py-2.5 px-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {data?.genes?.map((g: any) => (
-                      <tr key={g.id} className="hover:bg-neutral-50">
-                        <td className="py-3 px-3 font-bold text-neutral-900">{g.symbol}</td>
-                        <td className="py-3 px-3 font-sans text-neutral-700">{g.name}</td>
-                        <td className="py-3 px-3 text-neutral-600">Chr {g.chromosome}:{g.cytoband || "q"}</td>
-                        <td className="py-3 px-3 text-neutral-800">{g.entrez_gene_id}</td>
-                        <td className="py-3 px-3">
-                          <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            {g.is_published ? "Published" : "Draft"}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* 4. Variants SubTab */}
-            {subTab === "variants" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase text-[10px]">
-                      <th className="py-2.5 px-3">Accession / Preferred Name</th>
-                      <th className="py-2.5 px-3">cDNA / Protein</th>
-                      <th className="py-2.5 px-3">Locus</th>
-                      <th className="py-2.5 px-3">Significance</th>
-                      <th className="py-2.5 px-3">Stars</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {data?.variants?.map((v: any) => (
-                      <tr key={v.id} className="hover:bg-neutral-50">
-                        <td className="py-3 px-3 font-semibold text-neutral-900">
-                          <div>{v.preferred_name || v.clinvar_vcv}</div>
-                          <div className="text-[11px] text-neutral-400">VCV: {v.clinvar_vcv}</div>
-                        </td>
-                        <td className="py-3 px-3 text-neutral-700">
-                          <div>{v.hgvs_cdna || "—"}</div>
-                          <div className="text-neutral-400 text-[11px]">{v.hgvs_protein || "—"}</div>
-                        </td>
-                        <td className="py-3 px-3 text-neutral-600">
-                          Chr {v.chromosome}:{Number(v.position_vcf).toLocaleString()}
-                        </td>
-                        <td className="py-3 px-3 font-semibold">{v.clinical_significance}</td>
-                        <td className="py-3 px-3 text-neutral-700">{v.gold_stars}/4 ★</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* 5. Scientific Reviews SubTab */}
-            {subTab === "reviews" && (
-              <div>
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-xs font-mono uppercase font-semibold text-neutral-700">
-                    Peer & Curator Scientific Reviews ({data?.reviews?.length || 0})
-                  </h3>
+              <div className="border border-border">
+                <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                  <span className="font-mono text-xs uppercase tracking-wider text-foreground">
+                    Pending Scientific Reviews ({pendingReviews.length})
+                  </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setReviewError(null);
-                      setReviewDecision("");
-                      setIsReviewModalOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono bg-neutral-900 text-white rounded hover:bg-neutral-800 transition-colors cursor-pointer"
+                    onClick={() => setTab("reviews")}
+                    className="font-mono text-xs text-blue hover:underline cursor-pointer"
                   >
-                    <Plus size={12} />
-                    <span>New Review Record</span>
+                    Open full queue →
                   </button>
                 </div>
-
-                {data?.reviews?.length === 0 ? (
-                  <p className="text-xs text-neutral-500 font-mono py-8 text-center">
-                    No scientific reviews recorded yet. Click "Log Scientific Review" to record a curation decision.
-                  </p>
+                {pendingReviews.length === 0 ? (
+                  <p className="p-4 text-sm text-muted-foreground">No revisions currently in review.</p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs font-mono">
-                      <thead>
-                        <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase text-[10px]">
-                          <th className="py-2.5 px-3">Timestamp</th>
-                          <th className="py-2.5 px-3">Entity Type</th>
-                          <th className="py-2.5 px-3">Entity ID</th>
-                          <th className="py-2.5 px-3">Reviewer</th>
-                          <th className="py-2.5 px-3">Decision</th>
-                          <th className="py-2.5 px-3">Notes</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100">
-                        {data?.reviews?.map((r: any) => (
-                          <tr key={r.id} className="hover:bg-neutral-50">
-                            <td className="py-3 px-3 text-neutral-500 whitespace-nowrap">
-                              {new Date(r.created_at).toLocaleString()}
-                            </td>
-                            <td className="py-3 px-3 uppercase text-neutral-700 font-semibold">{r.entity_type}</td>
-                            <td className="py-3 px-3 text-neutral-900 truncate max-w-[150px]">{r.entity_id}</td>
-                            <td className="py-3 px-3 text-neutral-600">{r.reviewer_email}</td>
-                            <td className="py-3 px-3">
-                              <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                  r.review_decision === "accepted"
-                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                    : r.review_decision === "flagged"
-                                    ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                    : "bg-red-50 text-red-700 border border-red-200"
-                                }`}
-                              >
-                                {r.review_decision}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3 text-neutral-600 font-sans">{r.curator_notes || "—"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 6. Data Sources SubTab */}
-            {subTab === "sources" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase text-[10px]">
-                      <th className="py-2.5 px-3">Source Name</th>
-                      <th className="py-2.5 px-3">Identifier</th>
-                      <th className="py-2.5 px-3">Authority</th>
-                      <th className="py-2.5 px-3">License / Terms</th>
-                      <th className="py-2.5 px-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {data?.sources?.map((s: any) => (
-                      <tr key={s.id} className="hover:bg-neutral-50">
-                        <td className="py-3 px-3 font-semibold text-neutral-900">{s.name}</td>
-                        <td className="py-3 px-3 text-neutral-500">{s.id}</td>
-                        <td className="py-3 px-3 font-sans text-neutral-700">{s.authority || "—"}</td>
-                        <td className="py-3 px-3 text-neutral-600">{s.license_type || "—"}</td>
-                        <td className="py-3 px-3">
-                          <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
-                            {s.is_active ? "Active" : "Disabled"}
-                          </span>
-                        </td>
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-border bg-muted/30 font-mono text-[11px] uppercase text-muted-foreground">
+                        <th className="px-4 py-2">Entity</th>
+                        <th className="px-4 py-2">Rev</th>
+                        <th className="px-4 py-2">Summary</th>
+                        <th className="px-4 py-2">Author</th>
+                        <th className="px-4 py-2">Action</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* 7. Import History SubTab */}
-            {subTab === "imports" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase text-[10px]">
-                      <th className="py-2.5 px-3">Timestamp</th>
-                      <th className="py-2.5 px-3">Job Name / Scope</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3">Progress / Stage</th>
-                      <th className="py-2.5 px-3">Records</th>
-                      <th className="py-2.5 px-3">Diagnostics / Errors</th>
-                      <th className="py-2.5 px-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {data?.imports?.map((job: any) => (
-                      <tr key={job.id} className="hover:bg-neutral-50">
-                        <td className="py-3 px-3 text-neutral-500 whitespace-nowrap">
-                          {new Date(job.created_at || job.started_at).toLocaleString()}
-                        </td>
-                        <td className="py-3 px-3 text-neutral-800">
-                          <div className="font-semibold text-neutral-900 truncate max-w-[180px]">{job.job_name || "Sync Job"}</div>
-                          <div className="text-[10px] text-neutral-500 truncate max-w-[180px]">{job.target_disease || job.id}</div>
-                        </td>
-                        <td className="py-3 px-3">
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 ${
-                              job.status === "completed"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : job.status === "running"
-                                ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                : job.status === "cancelled"
-                                ? "bg-neutral-100 text-neutral-600 border border-neutral-300"
-                                : "bg-red-50 text-red-700 border border-red-200"
-                            }`}
-                          >
-                            {job.status === "running" && <ArrowClockwise size={10} className="animate-spin" />}
-                            {job.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 min-w-[140px]">
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 bg-neutral-200 rounded-full h-1.5 overflow-hidden">
-                              <div
-                                className={`h-1.5 rounded-full ${job.status === "failed" ? "bg-red-500" : job.status === "completed" ? "bg-emerald-500" : "bg-blue-600"}`}
-                                style={{ width: `${job.progress_pct || (job.status === "completed" ? 100 : 0)}%` }}
-                              />
-                            </div>
-                            <span className="text-[10px] text-neutral-600 font-semibold">{job.progress_pct ?? (job.status === "completed" ? 100 : 0)}%</span>
-                          </div>
-                          <div className="text-[9px] text-neutral-400 truncate max-w-[140px] mt-0.5">{job.current_stage || "—"}</div>
-                        </td>
-                        <td className="py-3 px-3 font-bold text-neutral-900">
-                          {job.records_ingested || 0}
-                          {job.records_updated ? <span className="text-[10px] text-neutral-500 font-normal"> (+{job.records_updated} upd)</span> : null}
-                        </td>
-                        <td className="py-3 px-3 text-neutral-500 max-w-xs">
-                          {job.cancellation_reason ? (
-                            <span className="text-amber-700 text-[10px]">Cancelled: {job.cancellation_reason}</span>
-                          ) : job.errors && Array.isArray(job.errors) && job.errors.length > 0 ? (
-                            <span className="text-red-600 text-[10px] truncate block" title={job.errors.join("; ")}>
-                              ⚠ {job.errors[0]} {job.errors.length > 1 ? `(+${job.errors.length - 1} more)` : ""}
-                            </span>
-                          ) : (
-                            <span className="text-neutral-400 text-[10px]">Clean run</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 text-right">
-                          {job.status === "running" ? (
+                    </thead>
+                    <tbody>
+                      {pendingReviews.map((r) => (
+                        <tr key={r.id} className="border-b border-border/60">
+                          <td className="px-4 py-2 font-mono">{r.entity_type}</td>
+                          <td className="px-4 py-2 font-mono">v{r.revision_number}</td>
+                          <td className="px-4 py-2">{r.change_summary || "—"}</td>
+                          <td className="px-4 py-2 font-mono">{r.author_email}</td>
+                          <td className="px-4 py-2">
                             <button
                               type="button"
-                              onClick={() => handleCancelJob(job.id)}
-                              className="px-2 py-1 text-[10px] bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 rounded transition-colors cursor-pointer"
+                              onClick={() =>
+                                setDrawerEntity({
+                                  type: r.entity_type,
+                                  id: r.entity_id,
+                                  label: `${r.entity_type} (${r.entity_id.slice(0, 8)})`,
+                                })
+                              }
+                              className="text-blue hover:underline cursor-pointer"
                             >
-                              Cancel
+                              Inspect / Review
                             </button>
-                          ) : (
-                            <span className="text-neutral-300 text-[10px]">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* 8. Classification Shifts SubTab */}
-            {subTab === "classifications" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase text-[10px]">
-                      <th className="py-2.5 px-3">Changed At</th>
-                      <th className="py-2.5 px-3">ClinVar VCV</th>
-                      <th className="py-2.5 px-3">Variant Preferred Name</th>
-                      <th className="py-2.5 px-3">Classification Shift</th>
-                      <th className="py-2.5 px-3">Review Status</th>
-                      <th className="py-2.5 px-3">Summary / Evidence</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {data?.classifications && data.classifications.length > 0 ? (
-                      data.classifications.map((c: any) => (
-                        <tr key={c.id} className="hover:bg-neutral-50">
-                          <td className="py-3 px-3 text-neutral-500 whitespace-nowrap">
-                            {new Date(c.changed_at).toLocaleString()}
-                          </td>
-                          <td className="py-3 px-3 font-semibold text-blue-700">{c.clinvar_vcv}</td>
-                          <td className="py-3 px-3 text-neutral-800 truncate max-w-xs">{c.preferred_name || "—"}</td>
-                          <td className="py-3 px-3">
-                            <span className="text-neutral-500 line-through mr-1">{c.previous_classification || "Unknown"}</span>
-                            <span className="text-emerald-700 font-bold">→ {c.new_classification}</span>
-                          </td>
-                          <td className="py-3 px-3 text-neutral-600 text-[10px]">
-                            {c.new_review_status} ({c.new_gold_stars ?? 0}★)
-                          </td>
-                          <td className="py-3 px-3 text-neutral-500 max-w-sm truncate text-[10px]">
-                            {c.change_summary || "ClinVar synchronization update"}
                           </td>
                         </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={6} className="py-8 text-center text-neutral-400 font-sans">
-                          No ClinVar classification shifts recorded yet. Classifications are verified and stable.
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </>
+          ) : null}
+        </div>
+      )}
+
+      {/* TAB: ENTITY TABLES & RELATIONSHIPS */}
+      {activeEntityType && (
+        <div className="space-y-4">
+          {tab === "relationships" && (
+            <div className="flex flex-wrap gap-2">
+              {RELATIONSHIP_TYPES.map((rt) => (
+                <button
+                  key={rt.value}
+                  type="button"
+                  onClick={() => {
+                    setRelType(rt.value);
+                    setPage(1);
+                  }}
+                  className={`border px-3 py-1 text-xs font-medium cursor-pointer ${
+                    relType === rt.value
+                      ? "border-blue bg-blue/10 text-blue"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {rt.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Search & Filter Toolbar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(1);
+              loadRecords(activeEntityType, 1);
+            }}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <div className="relative flex-1 min-w-[220px]">
+              <MagnifyingGlass size={15} className="absolute left-3 top-2.5 text-muted-foreground" />
+              <input
+                className="w-full border border-border bg-background py-1.5 pl-9 pr-3 text-sm outline-none focus:border-blue"
+                placeholder={`Search ${activeEntityType.replace("_", " ")}...`}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <select
+              aria-label="Filter by status"
+              className="border border-border bg-background px-3 py-1.5 text-sm"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All statuses</option>
+              <option value="draft">Draft</option>
+              <option value="in_review">In Review</option>
+              <option value="approved">Approved</option>
+              <option value="published">Published</option>
+              <option value="quarantined">Quarantined</option>
+            </select>
+            <button type="submit" className="bg-foreground px-4 py-1.5 text-xs font-medium text-background cursor-pointer">
+              Search
+            </button>
+          </form>
+
+          {/* Data Table */}
+          <div className="overflow-x-auto border border-border">
+            {tableLoading ? (
+              <p className="p-4 font-mono text-xs text-muted-foreground">Loading records...</p>
+            ) : records.length === 0 ? (
+              <p className="p-4 text-sm text-muted-foreground">No matching records found.</p>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30 font-mono text-[11px] uppercase text-muted-foreground">
+                    <th className="px-3 py-2">Identifier</th>
+                    <th className="px-3 py-2">Title / Summary</th>
+                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">Latest Rev</th>
+                    <th className="px-3 py-2">Lock</th>
+                    <th className="px-3 py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {records.map((rec) => {
+                    const ident =
+                      rec.clinvar_vcv || rec.symbol || rec.slug || rec.study_code || rec.hpo_id || rec.pmid || rec.id.slice(0, 8);
+                    const title =
+                      rec.preferred_name ||
+                      rec.name ||
+                      rec.term ||
+                      rec.title ||
+                      rec.study_code ||
+                      rec.relationship_type ||
+                      rec.clinical_significance ||
+                      rec.frequency ||
+                      rec.id;
+                    const displayStatus = rec.is_quarantined
+                      ? "quarantined"
+                      : rec.is_published
+                      ? "published"
+                      : rec.latest_revision_state || rec.review_status || "draft";
+
+                    return (
+                      <tr key={rec.id} className="border-b border-border/60 hover:bg-muted/20">
+                        <td className="px-3 py-2 font-mono font-medium">{ident}</td>
+                        <td className="px-3 py-2 max-w-[340px] truncate">{title}</td>
+                        <td className="px-3 py-2">
+                          <span className={`border px-1.5 py-0.5 font-mono text-[10px] uppercase ${statusBadgeClass(displayStatus)}`}>
+                            {displayStatus}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 font-mono">
+                          {rec.latest_revision_number ? `v${rec.latest_revision_number} (${rec.latest_revision_state})` : "legacy"}
+                        </td>
+                        <td className="px-3 py-2 font-mono">v{rec.version_lock ?? 1}</td>
+                        <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setModalEntity({ type: activeEntityType, record: rec })}
+                            className="border border-border px-2 py-1 text-[11px] font-medium hover:bg-muted cursor-pointer"
+                          >
+                            Edit Draft
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDrawerEntity({
+                                type: activeEntityType,
+                                id: rec.id,
+                                label: `${ident} — ${String(title).slice(0, 50)}`,
+                                versionLock: Number(rec.version_lock ?? 1),
+                              })
+                            }
+                            className="border border-blue/40 bg-blue/5 px-2 py-1 text-[11px] font-medium text-blue hover:bg-blue/15 cursor-pointer"
+                          >
+                            Revisions
+                          </button>
                         </td>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                    );
+                  })}
+                </tbody>
+              </table>
             )}
+          </div>
 
-            {/* 8. Audit History SubTab */}
-            {subTab === "audits" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase text-[10px]">
-                      <th className="py-2.5 px-3">Timestamp</th>
-                      <th className="py-2.5 px-3">Actor Email</th>
-                      <th className="py-2.5 px-3">Action</th>
-                      <th className="py-2.5 px-3">Entity Type / ID</th>
-                      <th className="py-2.5 px-3">Audit Details</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {data?.audits?.map((log: any) => (
-                      <tr key={log.id} className="hover:bg-neutral-50">
-                        <td className="py-3 px-3 text-neutral-500 whitespace-nowrap">
-                          {new Date(log.created_at).toLocaleString()}
-                        </td>
-                        <td className="py-3 px-3 font-semibold text-neutral-800">{log.actor_email}</td>
-                        <td className="py-3 px-3 text-[#1946f7] font-semibold">{log.action}</td>
-                        <td className="py-3 px-3 text-neutral-600">
-                          {log.entity_type} ({log.entity_id})
-                        </td>
-                        <td className="py-3 px-3 text-neutral-500 max-w-xs truncate">
-                          {typeof log.details === "object"
-                            ? JSON.stringify(log.details)
-                            : String(log.details || "—")}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* Review Modal Dialog */}
-      {isReviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-lg w-full p-6 text-neutral-900 font-sans">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b border-neutral-200">
-              <h3 className="text-base font-semibold font-mono text-neutral-900 flex items-center gap-2">
-                <ShieldCheck size={18} className="text-[#1946f7]" />
-                <span>Log Scientific Review Decision</span>
-              </h3>
+          {/* Pagination */}
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span className="font-mono">
+              Total: {total} · Page {page} of {totalPages}
+            </span>
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setIsReviewModalOpen(false)}
-                className="text-neutral-400 hover:text-neutral-600 p-1"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="border border-border px-3 py-1 disabled:opacity-40 cursor-pointer"
               >
-                <X size={16} />
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="border border-border px-3 py-1 disabled:opacity-40 cursor-pointer"
+              >
+                Next
               </button>
             </div>
-
-            <form onSubmit={handleSubmitReview} className="space-y-4">
-              {reviewError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded text-xs font-mono text-rose-700 flex items-start gap-2">
-                  <WarningCircle size={15} className="shrink-0 mt-0.5" />
-                  <span>{reviewError}</span>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-mono text-neutral-700 mb-1">Entity Type</label>
-                <select
-                  value={reviewEntityType}
-                  onChange={(e) => setReviewEntityType(e.target.value as any)}
-                  className="w-full text-xs font-mono border border-neutral-300 rounded p-2 bg-white"
-                >
-                  <option value="variant">Variant (ClinVar VCV)</option>
-                  <option value="disease">Disease Condition</option>
-                  <option value="gene">Gene Locus</option>
-                  <option value="clinical_assertion">Clinical Assertion</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-neutral-700 mb-1">
-                  Entity Accession or ID (e.g. VCV000015408 or HBB)
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={reviewEntityId}
-                  onChange={(e) => setReviewEntityId(e.target.value)}
-                  placeholder="e.g. VCV000015408"
-                  className="w-full text-xs font-mono border border-neutral-300 rounded p-2"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-neutral-700 mb-1">Review Decision</label>
-                <select
-                  required
-                  value={reviewDecision}
-                  onChange={(e) => {
-                    setReviewDecision(e.target.value as any);
-                    setReviewError(null);
-                  }}
-                  className="w-full text-xs font-mono border border-neutral-300 rounded p-2 bg-white font-semibold"
-                >
-                  <option value="" disabled>
-                    Select review decision...
-                  </option>
-                  <option value="accepted">Accepted (Verified against ACMG/ClinGen)</option>
-                  <option value="flagged">Flagged (Requires senior director review)</option>
-                  <option value="modified">Modified (Curation notes adjusted)</option>
-                  <option value="rejected">Rejected (Insufficient scientific evidence)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-neutral-700 mb-1">Curator Notes & Evidence</label>
-                <textarea
-                  rows={3}
-                  required
-                  value={reviewNotes}
-                  onChange={(e) => setReviewNotes(e.target.value)}
-                  placeholder="Detail clinical rationale, ACMG criteria applied, and laboratory validation references..."
-                  className="w-full text-xs font-sans border border-neutral-300 rounded p-2"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-neutral-200">
-                <button
-                  type="button"
-                  onClick={() => setIsReviewModalOpen(false)}
-                  className="px-3 py-1.5 text-xs font-mono border border-neutral-300 rounded text-neutral-700 hover:bg-neutral-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={reviewSubmitting}
-                  className="px-4 py-1.5 text-xs font-mono bg-[#1946f7] hover:bg-blue-700 text-white rounded font-medium disabled:opacity-50"
-                >
-                  {reviewSubmitting ? "Recording..." : "Save Review Decision"}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
+      )}
+
+      {/* TAB: REVIEW QUEUE */}
+      {tab === "reviews" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {["in_review", "approved", "draft", "rejected", "published", "all"].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setQueueState(st)}
+                className={`border px-3 py-1 font-mono text-xs uppercase cursor-pointer ${
+                  queueState === st ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto border border-border">
+            {tableLoading ? (
+              <p className="p-4 font-mono text-xs text-muted-foreground">Loading review queue...</p>
+            ) : queueItems.length === 0 ? (
+              <p className="p-4 text-sm text-muted-foreground">No revisions in state &ldquo;{queueState}&rdquo;.</p>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30 font-mono text-[11px] uppercase text-muted-foreground">
+                    <th className="px-3 py-2">Entity</th>
+                    <th className="px-3 py-2">Rev</th>
+                    <th className="px-3 py-2">State</th>
+                    <th className="px-3 py-2">Summary</th>
+                    <th className="px-3 py-2">Author</th>
+                    <th className="px-3 py-2">Created</th>
+                    <th className="px-3 py-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {queueItems.map((rev) => (
+                    <tr key={rev.id} className="border-b border-border/60">
+                      <td className="px-3 py-2 font-mono">{rev.entity_type}</td>
+                      <td className="px-3 py-2 font-mono">v{rev.revision_number}</td>
+                      <td className="px-3 py-2">
+                        <span className={`border px-1.5 py-0.5 font-mono text-[10px] uppercase ${statusBadgeClass(rev.state)}`}>
+                          {rev.state}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 max-w-[280px] truncate">{rev.change_summary || "—"}</td>
+                      <td className="px-3 py-2 font-mono">{rev.author_email}</td>
+                      <td className="px-3 py-2 font-mono">{new Date(rev.created_at).toLocaleDateString()}</td>
+                      <td className="px-3 py-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDrawerEntity({
+                              type: rev.entity_type,
+                              id: rev.entity_id,
+                              label: `${rev.entity_type} (${rev.entity_id.slice(0, 8)})`,
+                            })
+                          }
+                          className="border border-blue/40 bg-blue/5 px-2.5 py-1 text-[11px] font-medium text-blue cursor-pointer"
+                        >
+                          Open Revisions
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB: IMPORT CENTER */}
+      {tab === "imports" && <ImportCenterTab />}
+
+      {/* TAB: READ-ONLY AUDIT LOGS */}
+      {tab === "audits" && (
+        <div className="overflow-x-auto border border-border">
+          {tableLoading ? (
+            <p className="p-4 font-mono text-xs text-muted-foreground">Loading append-only audit logs...</p>
+          ) : auditLogs.length === 0 ? (
+            <p className="p-4 text-sm text-muted-foreground">No audit log entries recorded.</p>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border bg-muted/30 font-mono text-[11px] uppercase text-muted-foreground">
+                  <th className="px-3 py-2">Timestamp</th>
+                  <th className="px-3 py-2">Actor</th>
+                  <th className="px-3 py-2">Action</th>
+                  <th className="px-3 py-2">Entity</th>
+                  <th className="px-3 py-2">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLogs.map((log) => (
+                  <tr key={log.id} className="border-b border-border/60">
+                    <td className="px-3 py-2 font-mono whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
+                    <td className="px-3 py-2 font-mono">{log.actor_email}</td>
+                    <td className="px-3 py-2 font-mono font-medium">{log.action}</td>
+                    <td className="px-3 py-2 font-mono">{log.entity_type}:{String(log.entity_id).slice(0, 8)}</td>
+                    <td className="px-3 py-2 max-w-[360px] truncate font-mono text-[11px] text-muted-foreground">
+                      {JSON.stringify(log.details)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* Entity Create / Edit Draft Modal */}
+      {modalEntity && (
+        <EntityFormModal
+          entityType={modalEntity.type}
+          initialRecord={modalEntity.record}
+          onClose={() => setModalEntity(null)}
+          onSaved={(msg) => {
+            setModalEntity(null);
+            setSuccessMsg(msg);
+            refreshActive();
+          }}
+        />
+      )}
+
+      {/* Revision History & Diff Drawer */}
+      {drawerEntity && (
+        <RevisionHistoryDrawer
+          entityType={drawerEntity.type}
+          entityId={drawerEntity.id}
+          entityLabel={drawerEntity.label}
+          versionLock={drawerEntity.versionLock}
+          userRole={userRole}
+          userEmail={userEmail}
+          onClose={() => setDrawerEntity(null)}
+          onMutated={(msg) => {
+            setSuccessMsg(msg);
+            refreshActive();
+          }}
+        />
       )}
     </div>
   );

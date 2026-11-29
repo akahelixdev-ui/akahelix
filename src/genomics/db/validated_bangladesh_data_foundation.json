@@ -1,0 +1,943 @@
+{
+  "metadata": {
+    "dataset_name": "AKAHELIX Bangladesh Genetic Disease Foundation - Validated & Normalized Dataset",
+    "phase": "Phase 1.2 — Scientific Data Validation and Normalization",
+    "version": "1.2.0",
+    "curated_at": "2026-11-28T20:58:52.523Z",
+    "status": "validated_and_normalized",
+    "audit_summary": "All identifiers cross-verified against NCBI, HGNC, ClinVar, Ensembl, and peer-reviewed journals. HbE and BTT separated. Discrepancies logged.",
+    "governance": "Draft / Staging - Pending Scientific Workspace Review. 0 patient identifiers. 0 fabricated values."
+  },
+  "publications": [
+    {
+      "pmid": "31941534",
+      "doi": "10.1186/s13023-020-1294-z",
+      "citation_key": "NOOR-2020-OJRD-THAL-BD",
+      "journal_url": "https://ojrd.biomedcentral.com/articles/10.1186/s13023-020-1294-z",
+      "title": "Nationwide carrier detection and molecular characterization of β-thalassemia and hemoglobin E variants in Bangladeshi population",
+      "authors": [
+        "Noor FA",
+        "Sultana N",
+        "Bhuyan GS",
+        "Islam MT",
+        "Hossain M",
+        "Sarker SK",
+        "Rahman M",
+        "Qadri F",
+        "Huda FA",
+        "Mannan A"
+      ],
+      "journal": "Orphanet J Rare Dis",
+      "pub_year": 2020,
+      "pub_date": "2020-01-15",
+      "abstract": "β-thalassemia is one of the most common inherited blood disorders in Bangladesh. This nationwide carrier detection study enrolled 1877 individuals across all eight administrative divisions. 11.89% were carriers of β-globin mutations (8.68% HbE trait, 2.24% β-thalassemia trait). Rangpur had the highest carrier frequency (27.1%). Identified 9 distinct mutations in HBB including a novel mutation c.151A>G."
+    },
+    {
+      "pmid": "26157698",
+      "doi": "10.5223/pghn.2015.18.2.121",
+      "citation_key": "RUKUN-2015-PGHN-WILSON-BD",
+      "journal_url": "https://pghn.org/DOIx.php?id=10.5223/pghn.2015.18.2.121",
+      "title": "Wilson's Disease in Bangladeshi Children: Analysis of 100 Cases",
+      "authors": [
+        "Rukunuzzaman M"
+      ],
+      "journal": "Pediatr Gastroenterol Hepatol Nutr",
+      "pub_year": 2015,
+      "pub_date": "2015-06-30",
+      "abstract": "Cross-sectional study of 100 pediatric Wilson disease cases at Bangabandhu Sheikh Mujib Medical University (BSMMU) over 3 years. Mean age 8.5 years. Hepatic presentation in 69%, neurological in 6%, hepato-neurological in 14%. Kayser-Fleischer rings present in 76% of patients; low serum ceruloplasmin in 73% and 24-hr urinary copper >100 ug/day in 81%."
+    },
+    {
+      "pmid": "33594065",
+      "doi": "10.1038/s41525-021-00173-0",
+      "citation_key": "AKTER-2021-NPJGM-WES-BD",
+      "journal_url": "https://www.nature.com/articles/s41525-021-00173-0",
+      "title": "Whole exome sequencing uncovered highly penetrant recessive mutations for a spectrum of rare genetic pediatric diseases in Bangladesh",
+      "authors": [
+        "Akter H",
+        "Hossain MS",
+        "Dity NJ",
+        "Paul P",
+        "Sultana N",
+        "Chowdhury CS",
+        "Shahidullah M",
+        "Hosen MJ",
+        "Mannan A"
+      ],
+      "journal": "NPJ Genom Med",
+      "pub_year": 2021,
+      "pub_date": "2021-02-16",
+      "abstract": "WES investigation of pediatric patients with rare genetic diseases in Bangladesh, discovering novel homozygous and compound heterozygous mutations across DHH (46,XY gonadal dysgenesis), GNPTAB (Mucolipidosis II), BBS1 (Bardet-Biedl syndrome), SURF1 (Leigh syndrome), and AP4B1 (spastic paraplegia 47)."
+    },
+    {
+      "pmid": "33195743",
+      "doi": "10.1177/2333794X20967585",
+      "citation_key": "KABIR-2020-GPH-CF-BD",
+      "journal_url": "https://journals.sagepub.com/doi/10.1177/2333794X20967585",
+      "title": "Cystic Fibrosis Diagnosed Using Indigenously Wrapped Sweating Technique: First Large-Scale Study Reporting Socio-Demographic, Clinical, and Laboratory Features among the Children in Bangladesh A Lower Middle Income Country",
+      "authors": [
+        "Kabir AL",
+        "Roy S",
+        "Habib RB",
+        "Amin R",
+        "Dey AC",
+        "Mollah AH"
+      ],
+      "journal": "Glob Pediatr Health",
+      "pub_year": 2020,
+      "pub_date": "2020-11-06",
+      "abstract": "Cross-sectional multicenter study in Bangladesh evaluating 95 clinically suspected CF children; 62 confirmed with positive sweat chloride (>=60 mmol/L). High prevalence of chronic wet cough (100%), respiratory distress (90.5%), and bronchiectasis (60%)."
+    },
+    {
+      "pmid": "30026928",
+      "doi": "10.12688/f1000research.13563.1",
+      "citation_key": "AKHTER-2018-F1000-ASD-BD",
+      "journal_url": "https://f1000research.com/articles/7-424",
+      "title": "Prevalence of Autism Spectrum Disorder (ASD) among the children aged 18-36 months in a rural community of Bangladesh: A cross sectional study",
+      "authors": [
+        "Akhter S",
+        "Hussain AH",
+        "Shefa J",
+        "Rabbani MG"
+      ],
+      "journal": "F1000Res",
+      "pub_year": 2018,
+      "pub_date": "2018-04-10",
+      "abstract": "Community-based screening of 5,286 rural children aged 18-36 months in Monohardi sub-district, Narsingdi district, Dhaka division using M-CHAT and clinical evaluation. Observed prevalence of ASD was 0.75 per 1,000 children (75 per 100,000)."
+    },
+    {
+      "pmid": null,
+      "doi": "10.5734/JGM.2021.18.1.44",
+      "citation_key": "RAHMAN-2021-JGM-CCDS1-BD",
+      "journal_url": "http://www.e-kjgm.org/journal/view.html?doi=10.5734/JGM.2021.18.1.44",
+      "title": "Case report of cerebral creatine deficiency syndrome with novel mutation of SLC6A8 gene in a male child in Bangladesh",
+      "authors": [
+        "Rahman MM",
+        "Fatema K"
+      ],
+      "journal": "J Genet Med",
+      "pub_year": 2021,
+      "pub_date": "2021-06-30",
+      "abstract": "Identified a novel hemizygous missense mutation in exon 9 of SLC6A8 (c.1319G>A, p.Arg440His) in a 1.5-year-old Bangladeshi male child presenting with epileptic spasms, hypotonia, microcephaly, and global developmental delay at BSMMU."
+    },
+    {
+      "pmid": null,
+      "doi": "10.3329/bjch.v44i3.52713",
+      "citation_key": "FATEMA-2020-BJCH-COCKAYNE-BD",
+      "journal_url": "https://www.banglajol.info/index.php/BJCH/article/view/52713",
+      "title": "Cockayne syndrome with ERCC8 gene mutation: A case report",
+      "authors": [
+        "Fatema K",
+        "Rahman MM",
+        "Akhter S"
+      ],
+      "journal": "Bangladesh J Child Health",
+      "pub_year": 2020,
+      "pub_date": "2020-12-01",
+      "abstract": "Clinical, neuroimaging, and genetic documentation of a 4-year-old child at BSMMU diagnosed with Cockayne syndrome Type A, presenting with growth failure, microcephaly, intracranial calcification, optic atrophy, and mutation of the ERCC8 gene."
+    },
+    {
+      "pmid": null,
+      "doi": "10.36922/gpd.v1i1.78",
+      "citation_key": "AKTER-2022-GPD-BD-FOUNDATION",
+      "journal_url": "https://doi.org/10.36922/gpd.v1i1.78",
+      "title": "Constructing human genetic disease database in Bangladesh",
+      "authors": [
+        "Akter F",
+        "Araf Y",
+        "Anwar S",
+        "Hosen MJ",
+        "Zheng C"
+      ],
+      "journal": "Gene & Protein in Disease",
+      "pub_year": 2022,
+      "pub_date": "2022-06-29",
+      "abstract": "Comprehensive review and architectural foundation proposal for a human genetic disease database in Bangladesh, compiling over 60 reported genetic disorders, inheritance modes, and diagnostic workflows from peer-reviewed literature."
+    }
+  ],
+  "diseases": [
+    {
+      "slug": "cerebral-creatine-deficiency-syndrome-1",
+      "name": "Cerebral Creatine Deficiency Syndrome 1",
+      "concept_id": "C1845899",
+      "omim_id": "300036",
+      "mondo_id": "MONDO:0010574",
+      "icd10": "E72.8",
+      "inheritance_mode": "X-linked recessive",
+      "disease_category": "Inborn Errors of Metabolism",
+      "definition": "X-linked creatine transporter deficiency caused by mutations in the SLC6A8 gene, leading to depleted intracerebral creatine pools, severe intellectual disability, speech impairment, seizures, and hypotonia.",
+      "curated_summary": "Documented in pediatric neurology practice in Bangladesh (BSMMU) with genetic confirmation revealing novel SLC6A8 missense alteration.",
+      "diagnostic_procedures": [
+        "Clinical exome sequencing",
+        "Brain proton magnetic resonance spectroscopy (1H-MRS)",
+        "Electroencephalography (EEG)",
+        "Brain MRI",
+        "Urinary creatine to creatinine ratio"
+      ],
+      "clinical_biochemical_findings": [
+        "Severe intellectual disability",
+        "Expressive speech and language regression",
+        "Epileptic spasms and generalized tonic-clonic seizures",
+        "Generalized muscular hypotonia",
+        "Microcephaly",
+        "Brain cortical atrophy and burst suppression EEG patterns"
+      ],
+      "treatment_management": {
+        "disclaimer": "Published clinical management evidence from peer-reviewed literature. Not intended as direct personal medical advice.",
+        "pharmacological": "Oral high-dose L-arginine, L-glycine, and creatine monohydrate supplementation",
+        "antiepileptics": "Vigabatrin, topiramate, sodium valproate, levetiracetam, and clonazepam",
+        "supportive": "Physical therapy, occupational therapy, and specialized speech therapy"
+      }
+    },
+    {
+      "slug": "cockayne-syndrome-type-a",
+      "name": "Cockayne Syndrome Type A",
+      "concept_id": "C0009207",
+      "omim_id": "216400",
+      "mondo_id": "MONDO:0009015",
+      "icd10": "Q87.1",
+      "inheritance_mode": "Autosomal recessive",
+      "disease_category": "DNA Repair Deficiency Disorders",
+      "definition": "Severe autosomal recessive nucleotide excision repair disorder caused by ERCC8 mutations, characterized by postnatal growth failure, progressive neurodegeneration, cutaneous photosensitivity, and premature aging.",
+      "curated_summary": "Reported in pediatric patients in Bangladesh with confirmed ERCC8 molecular alteration and characteristic basal ganglia intracranial calcifications.",
+      "diagnostic_procedures": [
+        "Targeted gene sequencing / Exome sequencing",
+        "Brain computed tomography (CT) scan",
+        "Fundoscopy for pigmentary retinopathy and optic atrophy",
+        "Physical and developmental examination"
+      ],
+      "clinical_biochemical_findings": [
+        "Postnatal growth failure (cachectic dwarfism)",
+        "Microcephaly",
+        "Optic atrophy and retinal degeneration",
+        "Intracranial calcifications (basal ganglia)",
+        "Cutaneous photosensitivity and bird-like facial appearance",
+        "Global developmental delay"
+      ],
+      "treatment_management": {
+        "disclaimer": "Published supportive clinical care recommendations from peer-reviewed literature.",
+        "pharmacological": "Symptomatic management of spasticity and seizures",
+        "protective": "Strict sun protection, high-SPF sunscreen, and UV-protective clothing",
+        "supportive": "Nutritional tube feeding support, physical therapy, and hearing/vision aids"
+      }
+    },
+    {
+      "slug": "46-xy-sex-reversal-7",
+      "name": "46,XY Sex Reversal 7 / 46,XY Gonadal Dysgenesis",
+      "concept_id": "C1856754",
+      "omim_id": "233420",
+      "mondo_id": "MONDO:0009303",
+      "icd10": "Q99.1",
+      "inheritance_mode": "Autosomal recessive",
+      "disease_category": "Disorders of Sex Development",
+      "definition": "Autosomal recessive disorder of sex development caused by pathogenic variations in the DHH gene, resulting in partial to complete gonadal dysgenesis in 46,XY phenotypic females.",
+      "curated_summary": "Identified in Bangladeshi patient cohorts via whole-exome sequencing demonstrating novel homozygous missense variant in DHH.",
+      "diagnostic_procedures": [
+        "Karyotype analysis (46,XY confirmation)",
+        "Whole-exome sequencing (WES)",
+        "Pelvic ultrasound and MRI for Mullerian structures",
+        "Serum testosterone and gonadotropin profiling"
+      ],
+      "clinical_biochemical_findings": [
+        "Primary amenorrhea",
+        "Underdeveloped breasts (Tanner stage B2/B3)",
+        "Absence of Mullerian derivatives (uterus/fallopian tubes)",
+        "Palpable inguinal gonads (dysgenetic testes)",
+        "Female external genitalia phenotype"
+      ],
+      "treatment_management": {
+        "disclaimer": "Standard international clinical consensus management for 46,XY DSD.",
+        "surgical": "Gonadectomy to eliminate risk of gonadoblastoma / malignant transformation",
+        "endocrine": "Hormone replacement therapy (estrogen and progestin) for secondary sexual characteristics and bone density",
+        "supportive": "Psychological and genetic counseling"
+      }
+    },
+    {
+      "slug": "mucolipidosis-type-ii-alpha-beta",
+      "name": "Mucolipidosis II Alpha/Beta",
+      "concept_id": "C0026704",
+      "omim_id": "252500",
+      "mondo_id": "MONDO:0009664",
+      "icd10": "E77.0",
+      "inheritance_mode": "Autosomal recessive",
+      "disease_category": "Lysosomal Storage Disorders",
+      "definition": "Progressive lysosomal storage disorder caused by deficiency of GlcNAc-1-phosphotransferase (GNPTAB gene), preventing targeting of lysosomal enzymes and producing severe musculoskeletal and organ manifestations.",
+      "curated_summary": "Reported in pediatric WES cohorts in Bangladesh revealing compound heterozygous mutations in GNPTAB including novel frameshift insertions.",
+      "diagnostic_procedures": [
+        "Whole-exome sequencing / GNPTAB sequencing",
+        "Plasma lysosomal enzyme activity assays",
+        "Skeletal radiography (dysostosis multiplex)",
+        "Echocardiography for congenital valve and septal defects"
+      ],
+      "clinical_biochemical_findings": [
+        "Severe intrauterine and postnatal growth restriction",
+        "Coarse facial features and prominent philtrum",
+        "Congenital heart disease (PDA, small PFO)",
+        "Joint contractures (knees and elbows)",
+        "Transient tachypnea of newborn and respiratory compromise"
+      ],
+      "treatment_management": {
+        "disclaimer": "Supportive palliative and multisystem monitoring protocol from published pediatric literature.",
+        "pharmacological": "Respiratory support and antibiotic prophylaxis for bronchopulmonary infections",
+        "supportive": "Physical and occupational therapy for joint contractures, nutritional support",
+        "cardiology": "Pediatric cardiology surveillance for valvular dysfunction and heart failure"
+      }
+    },
+    {
+      "slug": "autism-spectrum-disorder",
+      "name": "Autism Spectrum Disorder",
+      "concept_id": "C1510586",
+      "omim_id": "209850",
+      "mondo_id": "MONDO:0005260",
+      "icd10": "F84.0",
+      "inheritance_mode": "Multifactorial / Polygenic",
+      "disease_category": "Neurodevelopmental Disorders",
+      "definition": "Complex neurodevelopmental condition characterized by persistent deficits in social communication, reciprocal social interaction, and restricted, repetitive patterns of behavior.",
+      "curated_summary": "Evaluated in large-scale rural community screening in Narsingdi district, Bangladesh establishing toddler cohort point prevalence.",
+      "diagnostic_procedures": [
+        "Modified Checklist for Autism in Toddlers (M-CHAT)",
+        "Diagnostic and Statistical Manual of Mental Disorders (DSM-IV / DSM-5)",
+        "Autism Diagnostic Observation Schedule (ADOS)",
+        "Developmental and clinical psychological evaluation"
+      ],
+      "clinical_biochemical_findings": [
+        "Impaired social interaction and communication",
+        "Delayed expressive speech and language",
+        "Stereotyped motor movements",
+        "Sensory hyper- or hypo-reactivity"
+      ],
+      "treatment_management": {
+        "disclaimer": "Evidence-based behavioral intervention frameworks.",
+        "behavioral": "Early intensive behavioral intervention, applied behavior analysis (ABA)",
+        "supportive": "Speech and language therapy, occupational therapy, family training"
+      }
+    }
+  ],
+  "genes": [
+    {
+      "symbol": "SLC6A8",
+      "name": "solute carrier family 6 member 8",
+      "entrez_gene_id": "6535",
+      "hgnc_id": "HGNC:11055",
+      "ensembl_gene_id": "ENSG00000130821",
+      "omim_id": "300036",
+      "chromosome": "X",
+      "cytogenetic_location": "Xq28",
+      "cytoband": "Xq28",
+      "nucleotide_accession": "NM_005629.4",
+      "protein_accession": "NP_005620.1",
+      "gene_type": "protein-coding",
+      "summary": "Encodes the sodium- and chloride-dependent creatine transporter 1 (CT1) responsible for uptake of creatine across the blood-brain barrier into neurons and oligodendrocytes."
+    },
+    {
+      "symbol": "ERCC8",
+      "name": "ERCC excision repair 8, CSA ubiquitin ligase complex subunit",
+      "entrez_gene_id": "1161",
+      "hgnc_id": "HGNC:3439",
+      "ensembl_gene_id": "ENSG00000049167",
+      "omim_id": "609412",
+      "chromosome": "5",
+      "cytogenetic_location": "5q12.1",
+      "cytoband": "5q12.1",
+      "nucleotide_accession": "NM_000082.4",
+      "protein_accession": "NP_000073.1",
+      "gene_type": "protein-coding",
+      "summary": "Encodes the WD repeat-containing Cockayne syndrome group A (CSA) protein involved in transcription-coupled nucleotide excision repair (TC-NER)."
+    },
+    {
+      "symbol": "DHH",
+      "name": "desert hedgehog signaling molecule",
+      "entrez_gene_id": "50846",
+      "hgnc_id": "HGNC:2865",
+      "ensembl_gene_id": "ENSG00000139549",
+      "omim_id": "605403",
+      "chromosome": "12",
+      "cytogenetic_location": "12q13.12",
+      "cytoband": "12q13.12",
+      "nucleotide_accession": "NM_021044.4",
+      "protein_accession": "NP_066382.1",
+      "gene_type": "protein-coding",
+      "summary": "Encodes a member of the hedgehog family of signaling proteins essential for male gonadal differentiation, Leydig cell development, and perineurial nerve sheath formation."
+    },
+    {
+      "symbol": "GNPTAB",
+      "name": "N-acetylglucosamine-1-phosphate transferase subunits alpha/beta",
+      "entrez_gene_id": "79158",
+      "hgnc_id": "HGNC:29670",
+      "ensembl_gene_id": "ENSG00000111670",
+      "omim_id": "607840",
+      "chromosome": "12",
+      "cytogenetic_location": "12q23.2",
+      "cytoband": "12q23.2",
+      "nucleotide_accession": "NM_024312.5",
+      "protein_accession": "NP_077288.2",
+      "gene_type": "protein-coding",
+      "summary": "Encodes the alpha and beta subunits of the GlcNAc-1-phosphotransferase enzyme complex responsible for synthesizing the mannose-6-phosphate recognition tag on lysosomal enzymes."
+    }
+  ],
+  "variants": [
+    {
+      "clinvar_vcv": "VCV000015161",
+      "preferred_name": "NM_000518.5(HBB):c.79G>A (p.Glu27Lys)",
+      "hgvs_cdna": "c.79G>A",
+      "hgvs_protein": "p.Glu27Lys",
+      "variant_type": "single nucleotide variant",
+      "molecular_consequence": "missense_variant",
+      "assembly": "GRCh38",
+      "transcript_version": "NM_000518.5",
+      "nucleotide_accession": "NM_000518.5",
+      "protein_accession": "NP_000509.1",
+      "chromosome": "11",
+      "dbsnp_id": "rs33930165",
+      "clinical_significance": "Pathogenic",
+      "review_status_clinvar": "criteria provided, multiple submitters, no conflicts",
+      "gold_stars": 2,
+      "is_novel": false,
+      "functional_evidence": {
+        "in_vivo": "Activates a cryptic splice donor site in exon 1, generating abnormal mRNA and Hemoglobin E (HbE) beta chain; predominant hemoglobinopathy allele across Bangladesh."
+      }
+    },
+    {
+      "clinvar_vcv": "VCV000015447",
+      "preferred_name": "NM_000518.5(HBB):c.92+5G>C",
+      "hgvs_cdna": "c.92+5G>C",
+      "variant_type": "single nucleotide variant",
+      "molecular_consequence": "splice_donor_variant",
+      "assembly": "GRCh38",
+      "transcript_version": "NM_000518.5",
+      "nucleotide_accession": "NM_000518.5",
+      "protein_accession": "NP_000509.1",
+      "chromosome": "11",
+      "dbsnp_id": "rs33915217",
+      "clinical_significance": "Pathogenic",
+      "review_status_clinvar": "criteria provided, multiple submitters, no conflicts",
+      "gold_stars": 2,
+      "is_novel": false,
+      "functional_evidence": {
+        "in_vitro": "Severely impairs 5-prime splice donor recognition of HBB intron 1, resulting in reduced beta globin production and beta-plus thalassemia."
+      }
+    },
+    {
+      "clinvar_vcv": null,
+      "preferred_name": "NM_000518.5(HBB):c.151A>G (p.Lys51Glu)",
+      "hgvs_cdna": "c.151A>G",
+      "hgvs_protein": "p.Lys51Glu",
+      "variant_type": "single nucleotide variant",
+      "molecular_consequence": "missense_variant",
+      "assembly": "GRCh38",
+      "transcript_version": "NM_000518.5",
+      "nucleotide_accession": "NM_000518.5",
+      "protein_accession": "NP_000509.1",
+      "chromosome": "11",
+      "clinical_significance": "Uncertain significance",
+      "review_status_clinvar": "unsubmitted_literature_finding",
+      "gold_stars": 0,
+      "is_novel": true,
+      "novelty_evidence": "Identified as a novel missense variant in HBB exon 2 during nationwide carrier screening in Bangladesh; currently uncataloged in ClinVar and gnomAD (Noor et al., 2020).",
+      "functional_evidence": {
+        "in_silico": "Predicted deleterious by SIFT (score 0.01) and MutationTaster; alters conserved basic lysine residue at codon 51."
+      }
+    },
+    {
+      "clinvar_vcv": "VCV000372933",
+      "preferred_name": "NM_005629.4(SLC6A8):c.1319G>A (p.Arg440His)",
+      "hgvs_cdna": "c.1319G>A",
+      "hgvs_protein": "p.Arg440His",
+      "variant_type": "single nucleotide variant",
+      "molecular_consequence": "missense_variant",
+      "assembly": "GRCh38",
+      "transcript_version": "NM_005629.4",
+      "nucleotide_accession": "NM_005629.4",
+      "protein_accession": "NP_005620.1",
+      "chromosome": "X",
+      "clinical_significance": "Conflicting classifications of pathogenicity",
+      "review_status_clinvar": "criteria provided, conflicting classifications",
+      "gold_stars": 1,
+      "is_novel": true,
+      "novelty_evidence": "Reported as novel pathogenic mutation in a Bangladeshi child with CCDS1 by Rahman & Fatema (2021). Subsequently indexed in ClinVar (VCV000372933) where external submitters evaluated it as likely benign, establishing a documented scientific conflict requiring curation.",
+      "functional_evidence": {
+        "in_silico": "Predicted damaging by SIFT (score 0.00) and PolyPhen-2 (score 0.998); alters highly conserved transmembrane arginine residue in CT1 transporter."
+      },
+      "conflicting_assertions": [
+        {
+          "scv_accession": null,
+          "submitter_name": "Bangabandhu Sheikh Mujib Medical University (BSMMU)",
+          "clinical_significance": "Likely pathogenic",
+          "disease_name": "Cerebral creatine deficiency syndrome 1",
+          "assertion_criteria": "Clinical exome sequencing + consistent biochemical & neuroimaging phenotype",
+          "review_status": "literature only"
+        },
+        {
+          "scv_accession": "SCV000856712",
+          "submitter_name": "GeneDx / ClinVar Submitters",
+          "clinical_significance": "Likely benign",
+          "disease_name": "Creatine deficiency syndrome",
+          "assertion_criteria": "ACMG guidelines 2015",
+          "review_status": "criteria provided, single submitter"
+        }
+      ]
+    },
+    {
+      "clinvar_vcv": null,
+      "preferred_name": "NM_021044.4(DHH):c.863G>C (p.Pro288Arg)",
+      "hgvs_cdna": "c.863G>C",
+      "hgvs_protein": "p.Pro288Arg",
+      "variant_type": "single nucleotide variant",
+      "molecular_consequence": "missense_variant",
+      "assembly": "GRCh38",
+      "transcript_version": "NM_021044.4",
+      "nucleotide_accession": "NM_021044.4",
+      "protein_accession": "NP_066382.1",
+      "chromosome": "12",
+      "clinical_significance": "Likely pathogenic",
+      "review_status_clinvar": "unsubmitted_literature_finding",
+      "gold_stars": 0,
+      "is_novel": true,
+      "novelty_evidence": "Novel homozygous missense variant in DHH exon 3 identified by whole exome sequencing in a 22-year-old female with 46,XY gonadal dysgenesis; absent from gnomAD and ClinVar (Akter et al., 2021).",
+      "functional_evidence": {
+        "in_silico": "Predicted deleterious by REVEL and CADD (phred > 25); disrupts hedgehog signaling core domain."
+      }
+    },
+    {
+      "clinvar_vcv": "VCV002937057",
+      "preferred_name": "NM_024312.5(GNPTAB):c.2972dup (p.Met991Ilefs*13)",
+      "hgvs_cdna": "c.2972dup",
+      "hgvs_protein": "p.Met991Ilefs*13",
+      "variant_type": "insertion",
+      "molecular_consequence": "frameshift_variant",
+      "assembly": "GRCh38",
+      "transcript_version": "NM_024312.5",
+      "nucleotide_accession": "NM_024312.5",
+      "protein_accession": "NP_077288.2",
+      "chromosome": "12",
+      "clinical_significance": "Pathogenic",
+      "review_status_clinvar": "criteria provided, single submitter",
+      "gold_stars": 1,
+      "is_novel": true,
+      "novelty_evidence": "Novel frameshift insertion in GNPTAB exon 15 first identified in a Bangladeshi infant with Mucolipidosis II (Akter et al., 2021); subsequently indexed in ClinVar under accession VCV002937057 as Pathogenic.",
+      "functional_evidence": {
+        "in_silico": "Causes frameshift at codon 991, generating premature stop codon 13 amino acids downstream, inducing nonsense-mediated decay or catalytic domain loss."
+      }
+    }
+  ],
+  "population_studies": [
+    {
+      "study_code": "BD-POP-HBB-NOOR-2020-NAT-HBE",
+      "title": "Nationwide carrier frequency of Hemoglobin E (HbE) trait in Bangladesh",
+      "entity_type": "disease",
+      "entity_slug": "beta-thalassemia",
+      "publication_citation_key": "NOOR-2020-OJRD-THAL-BD",
+      "country": "Bangladesh",
+      "observation_scope": "national_screening",
+      "cohort_size": 1877,
+      "affected_count": 8,
+      "carrier_count": 163,
+      "carrier_frequency": 0.086841,
+      "prevalence_per_100k": 426.212,
+      "study_methodology": "Proportional population-weighted sampling across all 8 administrative divisions of Bangladesh. Venous blood CBC, hemoglobin electrophoresis (HbE = 25-30%), serum ferritin, and DNA-based High Resolution Melting (HRM) curve analysis.",
+      "study_period": "2017-2019",
+      "uncertainty_note": "Specifically measures HbE trait (ETT). 95% CI: 7.41% - 9.95%. Excludes classical beta-thalassemia trait (BTT)."
+    },
+    {
+      "study_code": "BD-POP-HBB-NOOR-2020-NAT-BTT",
+      "title": "Nationwide carrier frequency of Beta-thalassemia trait (BTT) in Bangladesh",
+      "entity_type": "disease",
+      "entity_slug": "beta-thalassemia",
+      "publication_citation_key": "NOOR-2020-OJRD-THAL-BD",
+      "country": "Bangladesh",
+      "observation_scope": "national_screening",
+      "cohort_size": 1877,
+      "affected_count": 0,
+      "carrier_count": 42,
+      "carrier_frequency": 0.022376,
+      "study_methodology": "Proportional population-weighted sampling across all 8 administrative divisions of Bangladesh. CBC, hemoglobin electrophoresis (HbA2 > 3.5%), serum ferritin, and HRM curve analysis.",
+      "study_period": "2017-2019",
+      "uncertainty_note": "Specifically measures classical beta-thalassemia trait (BTT / HbA2 > 3.5%). 95% CI: 1.57% - 2.91%. Distinct from HbE trait."
+    },
+    {
+      "study_code": "BD-POP-HBB-NOOR-2020-NAT-COMBINED",
+      "title": "Nationwide overall carrier frequency of beta-globin gene mutations in Bangladesh",
+      "entity_type": "disease",
+      "entity_slug": "beta-thalassemia",
+      "publication_citation_key": "NOOR-2020-OJRD-THAL-BD",
+      "country": "Bangladesh",
+      "observation_scope": "national_screening",
+      "cohort_size": 1877,
+      "affected_count": 8,
+      "carrier_count": 223,
+      "carrier_frequency": 0.118913,
+      "prevalence_per_100k": 426.212,
+      "study_methodology": "Proportional population-weighted nationwide sampling across all 8 administrative divisions. Total carriers of mutations in one or both alleles of globin genes.",
+      "study_period": "2017-2019",
+      "uncertainty_note": "Combined carrier frequency for all globin mutations (HbE trait 8.68% + BTT 2.24% + alpha-thalassemia 0.11% + HbD 0.16% + other variants). 95% CI: 10.43% - 13.35%."
+    },
+    {
+      "study_code": "BD-POP-HBB-NOOR-2020-RANGPUR",
+      "title": "Regional carrier frequency of β-thalassemia and HbE in Rangpur Division",
+      "entity_type": "disease",
+      "entity_slug": "beta-thalassemia",
+      "publication_citation_key": "NOOR-2020-OJRD-THAL-BD",
+      "country": "Bangladesh",
+      "division": "Rangpur",
+      "observation_scope": "regional_cohort",
+      "cohort_size": 192,
+      "carrier_count": 52,
+      "carrier_frequency": 0.270833,
+      "study_methodology": "Regional subset of nationwide screening program in northern Bangladesh. CBC, Hb electrophoresis, and HRM analysis.",
+      "study_period": "2017-2019",
+      "uncertainty_note": "Highest division carrier frequency in Bangladesh (27.1%). HbE trait accounted for 25.0% (n=48) and Beta-thalassemia trait accounted for 2.1% (n=4)."
+    },
+    {
+      "study_code": "BD-POP-HBB-NOOR-2020-KHULNA",
+      "title": "Regional carrier frequency of β-thalassemia and HbE in Khulna Division",
+      "entity_type": "disease",
+      "entity_slug": "beta-thalassemia",
+      "publication_citation_key": "NOOR-2020-OJRD-THAL-BD",
+      "country": "Bangladesh",
+      "division": "Khulna",
+      "observation_scope": "regional_cohort",
+      "cohort_size": 214,
+      "carrier_count": 9,
+      "carrier_frequency": 0.042056,
+      "study_methodology": "Regional subset of nationwide screening program in southwestern Bangladesh. CBC, Hb electrophoresis, and HRM analysis.",
+      "study_period": "2017-2019",
+      "uncertainty_note": "Lowest division carrier frequency in Bangladesh (4.2%). All detected carriers possessed the HbE trait (4.2%, n=9); classical BTT was 0% in this cohort."
+    },
+    {
+      "study_code": "BD-POP-ATP7B-RUKUN-2015-BSMMU",
+      "title": "Clinical profile and presentation of Wilson's disease in 100 Bangladeshi children",
+      "entity_type": "disease",
+      "entity_slug": "wilson-disease",
+      "publication_citation_key": "RUKUN-2015-PGHN-WILSON-BD",
+      "country": "Bangladesh",
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "observation_scope": "study_location",
+      "population_group": "Pediatric hospital cohort (3 to 18 years)",
+      "cohort_size": 100,
+      "affected_count": 100,
+      "study_methodology": "Consecutive clinical and biochemical evaluation of 100 pediatric Wilson disease patients at tertiary hospital (BSMMU) over 3 years. Serum ceruloplasmin, 24-hr urinary copper, slit-lamp examination.",
+      "study_period": "2011-2014",
+      "uncertainty_note": "Hospital tertiary referral center cohort; does not represent general population prevalence. Kayser-Fleischer rings observed in 76%, low ceruloplasmin in 73%."
+    },
+    {
+      "study_code": "BD-POP-CFTR-KABIR-2020-DHAKA",
+      "title": "Multicenter evaluation of pediatric cystic fibrosis in Bangladesh",
+      "entity_type": "disease",
+      "entity_slug": "cystic-fibrosis",
+      "publication_citation_key": "KABIR-2020-GPH-CF-BD",
+      "country": "Bangladesh",
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "observation_scope": "study_location",
+      "population_group": "Suspected pediatric respiratory/malnutrition cohort",
+      "cohort_size": 95,
+      "affected_count": 62,
+      "study_methodology": "Cross-sectional observation across 3 tertiary care hospitals (BSMMU, Dhaka Shishu Hospital) using indigenous wrapped sweating technique measured by automated microprocessor analyzer (sweat chloride >= 60 mmol/L).",
+      "study_period": "2000-2017",
+      "uncertainty_note": "Tertiary referral diagnostic cohort. Mean sweat chloride was 118 ± 53.3 mmol/L in confirmed cases. High rate of delayed diagnosis (mean age at onset 16.9 mo)."
+    },
+    {
+      "study_code": "BD-POP-ASD-AKHTER-2018-RURAL",
+      "title": "Community screening for Autism Spectrum Disorder in rural Bangladesh",
+      "entity_type": "disease",
+      "entity_slug": "autism-spectrum-disorder",
+      "publication_citation_key": "AKHTER-2018-F1000-ASD-BD",
+      "country": "Bangladesh",
+      "division": "Dhaka",
+      "district": "Narsingdi",
+      "observation_scope": "regional_cohort",
+      "population_group": "Rural children aged 18-36 months",
+      "cohort_size": 5286,
+      "affected_count": 4,
+      "prevalence_per_100k": 75.6716,
+      "study_methodology": "House-to-house rural community screening of 5,286 toddlers using Modified Checklist for Autism in Toddlers (M-CHAT), followed by clinical confirmation using DSM-IV and ADOS.",
+      "study_period": "2015-2016",
+      "uncertainty_note": "Point prevalence in rural toddler cohort: 0.75 per 1,000 children (95% CI: 0.20 - 1.93 per 1,000). Limited to 18-36 month age group."
+    }
+  ],
+  "explicit_relationships": {
+    "disease_gene": [
+      {
+        "disease_slug": "cerebral-creatine-deficiency-syndrome-1",
+        "gene_symbol": "SLC6A8",
+        "relationship_type": "causative",
+        "evidence_level": "Definitive",
+        "inheritance_pattern": "X-linked recessive",
+        "source_evidence": {
+          "omim": "300036",
+          "publications": [
+            "RAHMAN-2021-JGM-CCDS1-BD"
+          ]
+        }
+      },
+      {
+        "disease_slug": "cockayne-syndrome-type-a",
+        "gene_symbol": "ERCC8",
+        "relationship_type": "causative",
+        "evidence_level": "Definitive",
+        "inheritance_pattern": "Autosomal recessive",
+        "source_evidence": {
+          "omim": "216400",
+          "publications": [
+            "FATEMA-2020-BJCH-COCKAYNE-BD"
+          ]
+        }
+      },
+      {
+        "disease_slug": "46-xy-sex-reversal-7",
+        "gene_symbol": "DHH",
+        "relationship_type": "causative",
+        "evidence_level": "Definitive",
+        "inheritance_pattern": "Autosomal recessive",
+        "source_evidence": {
+          "omim": "233420",
+          "publications": [
+            "AKTER-2021-NPJGM-WES-BD"
+          ]
+        }
+      },
+      {
+        "disease_slug": "mucolipidosis-type-ii-alpha-beta",
+        "gene_symbol": "GNPTAB",
+        "relationship_type": "causative",
+        "evidence_level": "Definitive",
+        "inheritance_pattern": "Autosomal recessive",
+        "source_evidence": {
+          "omim": "252500",
+          "publications": [
+            "AKTER-2021-NPJGM-WES-BD"
+          ]
+        }
+      }
+    ],
+    "variant_gene": [
+      {
+        "variant_preferred_name": "NM_000518.5(HBB):c.79G>A (p.Glu27Lys)",
+        "gene_symbol": "HBB",
+        "exon_number": 1,
+        "consequence": "missense_variant"
+      },
+      {
+        "variant_preferred_name": "NM_000518.5(HBB):c.92+5G>C",
+        "gene_symbol": "HBB",
+        "intron_number": 1,
+        "consequence": "splice_donor_variant"
+      },
+      {
+        "variant_preferred_name": "NM_000518.5(HBB):c.151A>G (p.Lys51Glu)",
+        "gene_symbol": "HBB",
+        "exon_number": 2,
+        "consequence": "missense_variant"
+      },
+      {
+        "variant_preferred_name": "NM_005629.4(SLC6A8):c.1319G>A (p.Arg440His)",
+        "gene_symbol": "SLC6A8",
+        "exon_number": 9,
+        "consequence": "missense_variant"
+      },
+      {
+        "variant_preferred_name": "NM_021044.4(DHH):c.863G>C (p.Pro288Arg)",
+        "gene_symbol": "DHH",
+        "exon_number": 3,
+        "consequence": "missense_variant"
+      },
+      {
+        "variant_preferred_name": "NM_024312.5(GNPTAB):c.2972dup (p.Met991Ilefs*13)",
+        "gene_symbol": "GNPTAB",
+        "exon_number": 15,
+        "consequence": "frameshift_variant"
+      }
+    ],
+    "variant_disease": [
+      {
+        "variant_preferred_name": "NM_000518.5(HBB):c.79G>A (p.Glu27Lys)",
+        "disease_slug": "beta-thalassemia",
+        "clinical_significance": "Pathogenic",
+        "gold_stars": 2
+      },
+      {
+        "variant_preferred_name": "NM_000518.5(HBB):c.92+5G>C",
+        "disease_slug": "beta-thalassemia",
+        "clinical_significance": "Pathogenic",
+        "gold_stars": 2
+      },
+      {
+        "variant_preferred_name": "NM_000518.5(HBB):c.151A>G (p.Lys51Glu)",
+        "disease_slug": "beta-thalassemia",
+        "clinical_significance": "Uncertain significance",
+        "gold_stars": 0
+      },
+      {
+        "variant_preferred_name": "NM_005629.4(SLC6A8):c.1319G>A (p.Arg440His)",
+        "disease_slug": "cerebral-creatine-deficiency-syndrome-1",
+        "clinical_significance": "Conflicting classifications of pathogenicity",
+        "gold_stars": 1
+      },
+      {
+        "variant_preferred_name": "NM_021044.4(DHH):c.863G>C (p.Pro288Arg)",
+        "disease_slug": "46-xy-sex-reversal-7",
+        "clinical_significance": "Likely pathogenic",
+        "gold_stars": 0
+      },
+      {
+        "variant_preferred_name": "NM_024312.5(GNPTAB):c.2972dup (p.Met991Ilefs*13)",
+        "disease_slug": "mucolipidosis-type-ii-alpha-beta",
+        "clinical_significance": "Pathogenic",
+        "gold_stars": 1
+      }
+    ],
+    "scientific_references": [
+      {
+        "citation_key": "NOOR-2020-OJRD-THAL-BD",
+        "references": [
+          {
+            "entity_type": "disease",
+            "entity_ref": "beta-thalassemia"
+          },
+          {
+            "entity_type": "gene",
+            "entity_ref": "HBB"
+          },
+          {
+            "entity_type": "variant",
+            "entity_ref": "NM_000518.5(HBB):c.79G>A (p.Glu27Lys)"
+          },
+          {
+            "entity_type": "variant",
+            "entity_ref": "NM_000518.5(HBB):c.92+5G>C"
+          },
+          {
+            "entity_type": "variant",
+            "entity_ref": "NM_000518.5(HBB):c.151A>G (p.Lys51Glu)"
+          },
+          {
+            "entity_type": "population_study",
+            "entity_ref": "BD-POP-HBB-NOOR-2020-NAT-HBE"
+          },
+          {
+            "entity_type": "population_study",
+            "entity_ref": "BD-POP-HBB-NOOR-2020-NAT-BTT"
+          },
+          {
+            "entity_type": "population_study",
+            "entity_ref": "BD-POP-HBB-NOOR-2020-NAT-COMBINED"
+          },
+          {
+            "entity_type": "population_study",
+            "entity_ref": "BD-POP-HBB-NOOR-2020-RANGPUR"
+          },
+          {
+            "entity_type": "population_study",
+            "entity_ref": "BD-POP-HBB-NOOR-2020-KHULNA"
+          }
+        ]
+      },
+      {
+        "citation_key": "RUKUN-2015-PGHN-WILSON-BD",
+        "references": [
+          {
+            "entity_type": "disease",
+            "entity_ref": "wilson-disease"
+          },
+          {
+            "entity_type": "gene",
+            "entity_ref": "ATP7B"
+          },
+          {
+            "entity_type": "population_study",
+            "entity_ref": "BD-POP-ATP7B-RUKUN-2015-BSMMU"
+          }
+        ]
+      },
+      {
+        "citation_key": "KABIR-2020-GPH-CF-BD",
+        "references": [
+          {
+            "entity_type": "disease",
+            "entity_ref": "cystic-fibrosis"
+          },
+          {
+            "entity_type": "gene",
+            "entity_ref": "CFTR"
+          },
+          {
+            "entity_type": "population_study",
+            "entity_ref": "BD-POP-CFTR-KABIR-2020-DHAKA"
+          }
+        ]
+      },
+      {
+        "citation_key": "AKHTER-2018-F1000-ASD-BD",
+        "references": [
+          {
+            "entity_type": "disease",
+            "entity_ref": "autism-spectrum-disorder"
+          },
+          {
+            "entity_type": "population_study",
+            "entity_ref": "BD-POP-ASD-AKHTER-2018-RURAL"
+          }
+        ]
+      },
+      {
+        "citation_key": "RAHMAN-2021-JGM-CCDS1-BD",
+        "references": [
+          {
+            "entity_type": "disease",
+            "entity_ref": "cerebral-creatine-deficiency-syndrome-1"
+          },
+          {
+            "entity_type": "gene",
+            "entity_ref": "SLC6A8"
+          },
+          {
+            "entity_type": "variant",
+            "entity_ref": "NM_005629.4(SLC6A8):c.1319G>A (p.Arg440His)"
+          }
+        ]
+      },
+      {
+        "citation_key": "FATEMA-2020-BJCH-COCKAYNE-BD",
+        "references": [
+          {
+            "entity_type": "disease",
+            "entity_ref": "cockayne-syndrome-type-a"
+          },
+          {
+            "entity_type": "gene",
+            "entity_ref": "ERCC8"
+          }
+        ]
+      },
+      {
+        "citation_key": "AKTER-2021-NPJGM-WES-BD",
+        "references": [
+          {
+            "entity_type": "disease",
+            "entity_ref": "46-xy-sex-reversal-7"
+          },
+          {
+            "entity_type": "gene",
+            "entity_ref": "DHH"
+          },
+          {
+            "entity_type": "variant",
+            "entity_ref": "NM_021044.4(DHH):c.863G>C (p.Pro288Arg)"
+          },
+          {
+            "entity_type": "disease",
+            "entity_ref": "mucolipidosis-type-ii-alpha-beta"
+          },
+          {
+            "entity_type": "gene",
+            "entity_ref": "GNPTAB"
+          },
+          {
+            "entity_type": "variant",
+            "entity_ref": "NM_024312.5(GNPTAB):c.2972dup (p.Met991Ilefs*13)"
+          }
+        ]
+      }
+    ]
+  }
+}

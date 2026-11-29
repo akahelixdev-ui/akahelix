@@ -1,5 +1,7 @@
 import { inngest } from "./client";
 import { runIncrementalSync } from "../sync/incremental_sync";
+import { executeBulkImport } from "../imports/bulk_import.server";
+import { getR2ObjectBuffer } from "../storage/r2.server";
 import { neon } from "@neondatabase/serverless";
 
 function getSql() {
@@ -119,8 +121,46 @@ export const handleSyncCancellation = inngest.createFunction(
   }
 );
 
+export const durableBulkImportWorker = inngest.createFunction(
+  {
+    id: "durable-genomics-bulk-import",
+    name: "Durable Genomics Bulk Import Worker",
+    concurrency: {
+      limit: 2,
+    },
+    cancelOn: [
+      {
+        event: "genomics/import.cancelled",
+        match: "data.jobId",
+      },
+    ],
+    retries: 3,
+    triggers: [{ event: "genomics/import.requested" }],
+  },
+  async ({ event, step }: { event: any; step: any }) => {
+    const { jobId, entityType, filename, r2Key, format, columnMapping, actor, idempotencyKey } =
+      event.data || {};
+
+    return await step.run("execute-bulk-import-drafts", async () => {
+      const obj = await getR2ObjectBuffer(r2Key);
+      return await executeBulkImport({
+        entityType,
+        filename,
+        bytes: obj.buffer,
+        format,
+        columnMapping,
+        actor,
+        idempotencyKey,
+        allowDuplicateFile: true,
+        existingJobId: jobId,
+      });
+    });
+  }
+);
+
 export const genomicsSyncFunctions = [
   scheduledGenomicsSync,
   durableSyncWorker,
   handleSyncCancellation,
+  durableBulkImportWorker,
 ];

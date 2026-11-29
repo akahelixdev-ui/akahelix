@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { ncbi } from "../ncbi/client";
+import { proposeIngestionRevision } from "../versioning.server";
 
 function getSql() {
   const url = process.env["DATABASE_URL"];
@@ -756,36 +757,129 @@ export async function runIngestionPipeline(): Promise<IngestionResult> {
       console.log(`\n--- Ingesting Disease: ${dataset.name} ---`);
 
       // 3.1 Upsert Disease (review_status = 'source_imported')
-      const [disease] = await sql`
-        INSERT INTO genomics.diseases (
-          slug, name, concept_id, omim_id, orpha_code, mondo_id, icd10,
-          inheritance_mode, definition, curated_summary, review_status, is_published,
-          is_quarantined, source_retrieval_date, source_payload_version
-        )
-        VALUES (
-          ${dataset.slug}, ${dataset.name}, ${dataset.conceptId}, ${dataset.omimId},
-          ${dataset.orphaCode}, ${dataset.mondoId}, ${dataset.icd10},
-          ${dataset.inheritanceMode}, ${dataset.definition}, ${dataset.curatedSummary},
-          'source_imported', true,
-          false, NOW(), 'ClinVar-NCBI-v1'
-        )
-        ON CONFLICT (slug) DO UPDATE SET
-          name = EXCLUDED.name,
-          concept_id = EXCLUDED.concept_id,
-          omim_id = EXCLUDED.omim_id,
-          orpha_code = EXCLUDED.orpha_code,
-          mondo_id = EXCLUDED.mondo_id,
-          icd10 = EXCLUDED.icd10,
-          inheritance_mode = EXCLUDED.inheritance_mode,
-          definition = EXCLUDED.definition,
-          curated_summary = EXCLUDED.curated_summary,
-          is_published = true,
-          is_quarantined = false,
-          source_retrieval_date = NOW(),
-          updated_at = NOW()
-        RETURNING id
+      // 3.1 Check if Disease exists and is an approved record
+      const [existingDisease] = await sql`
+        SELECT id, slug, name, concept_id, omim_id, orpha_code, mondo_id, icd10,
+               inheritance_mode, definition, curated_summary, review_status, is_published, version_lock
+        FROM genomics.diseases
+        WHERE slug = ${dataset.slug}
+        LIMIT 1
       `;
-      totalDiseases++;
+
+      let disease: any;
+      const isDiseaseApproved = Boolean(
+        existingDisease && ((existingDisease as any).is_published || (existingDisease as any).review_status === "approved" || (existingDisease as any).review_status === "published")
+      );
+
+      if (isDiseaseApproved) {
+        disease = existingDisease;
+        const hasChanges =
+          dataset.name !== (existingDisease as any).name ||
+          (dataset.definition && dataset.definition !== (existingDisease as any).definition) ||
+          (dataset.curatedSummary && dataset.curatedSummary !== (existingDisease as any).curated_summary) ||
+          (dataset.conceptId && dataset.conceptId !== (existingDisease as any).concept_id) ||
+          (dataset.omimId && dataset.omimId !== (existingDisease as any).omim_id);
+
+        if (hasChanges) {
+          try {
+            await proposeIngestionRevision({
+              entityType: "disease",
+              entityId: (existingDisease as any).id,
+              expectedVersionLock: Number((existingDisease as any).version_lock || 1),
+              data: {
+                slug: dataset.slug,
+                name: dataset.name,
+                concept_id: dataset.conceptId || (existingDisease as any).concept_id,
+                omim_id: dataset.omimId || (existingDisease as any).omim_id,
+                orpha_code: dataset.orphaCode || (existingDisease as any).orpha_code,
+                mondo_id: dataset.mondoId || (existingDisease as any).mondo_id,
+                icd10: dataset.icd10 || (existingDisease as any).icd10,
+                inheritance_mode: dataset.inheritanceMode || (existingDisease as any).inheritance_mode,
+                definition: dataset.definition || (existingDisease as any).definition,
+                curated_summary: dataset.curatedSummary || (existingDisease as any).curated_summary,
+              },
+              provenance: {
+                source_id: "pipeline_ingestion",
+                retrieval_date: new Date().toISOString(),
+                external_ids: { concept_id: dataset.conceptId || "" },
+                references: [],
+              },
+              changeSummary: `Pipeline ingestion proposed updates for approved disease ${dataset.name}`,
+            });
+            console.log(`[Ingestion Protected] Proposed revision created for approved disease: ${dataset.slug}`);
+          } catch (revErr: any) {
+            console.warn(`[Ingestion Revision Warn] Could not propose revision for disease ${dataset.slug}: ${revErr.message}`);
+          }
+        }
+        totalDiseases++;
+      } else {
+        const [insertedDisease] = await sql`
+          INSERT INTO genomics.diseases (
+            slug, name, concept_id, omim_id, orpha_code, mondo_id, icd10,
+            inheritance_mode, definition, curated_summary, review_status, is_published,
+            is_quarantined, source_retrieval_date, source_payload_version
+          )
+          VALUES (
+            ${dataset.slug}, ${dataset.name}, ${dataset.conceptId}, ${dataset.omimId},
+            ${dataset.orphaCode}, ${dataset.mondoId}, ${dataset.icd10},
+            ${dataset.inheritanceMode}, ${dataset.definition}, ${dataset.curatedSummary},
+            'source_imported', false,
+            false, NOW(), 'ClinVar-NCBI-v1'
+          )
+          ON CONFLICT (slug) DO UPDATE SET
+            name = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.name
+              ELSE EXCLUDED.name
+            END,
+            concept_id = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.concept_id
+              ELSE EXCLUDED.concept_id
+            END,
+            omim_id = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.omim_id
+              ELSE EXCLUDED.omim_id
+            END,
+            orpha_code = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.orpha_code
+              ELSE EXCLUDED.orpha_code
+            END,
+            mondo_id = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.mondo_id
+              ELSE EXCLUDED.mondo_id
+            END,
+            icd10 = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.icd10
+              ELSE EXCLUDED.icd10
+            END,
+            inheritance_mode = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.inheritance_mode
+              ELSE EXCLUDED.inheritance_mode
+            END,
+            definition = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.definition
+              ELSE EXCLUDED.definition
+            END,
+            curated_summary = CASE
+              WHEN genomics.diseases.is_published OR genomics.diseases.review_status IN ('approved', 'published') THEN genomics.diseases.curated_summary
+              ELSE EXCLUDED.curated_summary
+            END,
+            is_published = genomics.diseases.is_published,
+            is_quarantined = CASE
+              WHEN genomics.diseases.is_quarantined = true THEN true
+              ELSE EXCLUDED.is_quarantined
+            END,
+            review_status = CASE
+              WHEN genomics.diseases.is_published THEN genomics.diseases.review_status
+              WHEN genomics.diseases.is_quarantined = true THEN genomics.diseases.review_status
+              ELSE EXCLUDED.review_status
+            END,
+            source_retrieval_date = NOW(),
+            updated_at = NOW()
+          RETURNING id
+        `;
+        disease = insertedDisease;
+        totalDiseases++;
+      }
 
       // 3.2 Upsert Phenotypes and link
       for (const pt of dataset.phenotypes) {
@@ -825,33 +919,112 @@ export async function runIngestionPipeline(): Promise<IngestionResult> {
         const mapLoc = ncbiGeneData?.cytogeneticLocation || "unknown";
         const summary = ncbiGeneData?.summary || `${geneSpec.symbol} gene associated with ${dataset.name}.`;
 
-        const [gene] = await sql`
-          INSERT INTO genomics.genes (
-            symbol, name, entrez_gene_id, chromosome, cytogenetic_location,
-            summary, source_record, review_status, is_published,
-            is_quarantined, source_retrieval_date, source_payload_version
-          )
-          VALUES (
-            ${geneSpec.symbol}, ${geneName}, ${geneSpec.entrezGeneId},
-            ${chrom}, ${mapLoc}, ${summary},
-            ${JSON.stringify(ncbiGeneData?.raw || { symbol: geneSpec.symbol, entrez: geneSpec.entrezGeneId })}::jsonb,
-            'source_imported', true,
-            false, NOW(), 'NCBI-Gene-v1'
-          )
-          ON CONFLICT (symbol) DO UPDATE SET
-            name = EXCLUDED.name,
-            entrez_gene_id = EXCLUDED.entrez_gene_id,
-            chromosome = EXCLUDED.chromosome,
-            cytogenetic_location = EXCLUDED.cytogenetic_location,
-            summary = EXCLUDED.summary,
-            source_record = EXCLUDED.source_record,
-            is_published = true,
-            is_quarantined = false,
-            source_retrieval_date = NOW(),
-            updated_at = NOW()
-          RETURNING id
+        // Check if Gene exists and is an approved record
+        const [existingGene] = await sql`
+          SELECT id, symbol, name, entrez_gene_id, hgnc_id, chromosome, cytogenetic_location, summary, review_status, is_published, version_lock
+          FROM genomics.genes
+          WHERE symbol = ${geneSpec.symbol}
+          LIMIT 1
         `;
-        totalGenes++;
+
+        let gene: any;
+        const isGeneApproved = Boolean(
+          existingGene && ((existingGene as any).is_published || (existingGene as any).review_status === "approved" || (existingGene as any).review_status === "published")
+        );
+
+        if (isGeneApproved) {
+          gene = existingGene;
+          const hasGeneChanges =
+            (geneSpec.entrezGeneId && geneSpec.entrezGeneId !== (existingGene as any).entrez_gene_id) ||
+            geneName !== (existingGene as any).name ||
+            (summary && summary !== (existingGene as any).summary);
+
+          if (hasGeneChanges) {
+            try {
+              await proposeIngestionRevision({
+                entityType: "gene",
+                entityId: (existingGene as any).id,
+                expectedVersionLock: Number((existingGene as any).version_lock || 1),
+                data: {
+                  symbol: geneSpec.symbol,
+                  name: (existingGene as any).name,
+                  entrez_gene_id: geneSpec.entrezGeneId || (existingGene as any).entrez_gene_id,
+                  hgnc_id: (existingGene as any).hgnc_id,
+                  chromosome: (existingGene as any).chromosome,
+                  cytogenetic_location: (existingGene as any).cytogenetic_location,
+                  gene_type: "protein-coding",
+                  summary: summary || (existingGene as any).summary,
+                },
+                provenance: {
+                  source_id: "pipeline_ingestion",
+                  retrieval_date: new Date().toISOString(),
+                  external_ids: { entrez_id: geneSpec.entrezGeneId || "" },
+                  references: [],
+                },
+                changeSummary: `Pipeline ingestion proposed updates for approved gene ${geneSpec.symbol}`,
+              });
+              console.log(`[Ingestion Protected] Proposed revision created for approved gene: ${geneSpec.symbol}`);
+            } catch (gRevErr: any) {
+              console.warn(`[Ingestion Revision Warn] Could not propose revision for gene ${geneSpec.symbol}: ${gRevErr.message}`);
+            }
+          }
+          totalGenes++;
+        } else {
+          const [insertedGene] = await sql`
+            INSERT INTO genomics.genes (
+              symbol, name, entrez_gene_id, chromosome, cytogenetic_location,
+              summary, source_record, review_status, is_published,
+              is_quarantined, source_retrieval_date, source_payload_version
+            )
+            VALUES (
+              ${geneSpec.symbol}, ${geneName}, ${geneSpec.entrezGeneId},
+              ${chrom}, ${mapLoc}, ${summary},
+              ${JSON.stringify(ncbiGeneData?.raw || { symbol: geneSpec.symbol, entrez: geneSpec.entrezGeneId })}::jsonb,
+              'source_imported', false,
+              false, NOW(), 'NCBI-Gene-v1'
+            )
+            ON CONFLICT (symbol) DO UPDATE SET
+              name = CASE
+                WHEN genomics.genes.is_published OR genomics.genes.review_status IN ('approved', 'published') THEN genomics.genes.name
+                ELSE EXCLUDED.name
+              END,
+              entrez_gene_id = CASE
+                WHEN genomics.genes.is_published OR genomics.genes.review_status IN ('approved', 'published') THEN genomics.genes.entrez_gene_id
+                ELSE EXCLUDED.entrez_gene_id
+              END,
+              chromosome = CASE
+                WHEN genomics.genes.is_published OR genomics.genes.review_status IN ('approved', 'published') THEN genomics.genes.chromosome
+                ELSE EXCLUDED.chromosome
+              END,
+              cytogenetic_location = CASE
+                WHEN genomics.genes.is_published OR genomics.genes.review_status IN ('approved', 'published') THEN genomics.genes.cytogenetic_location
+                ELSE EXCLUDED.cytogenetic_location
+              END,
+              summary = CASE
+                WHEN genomics.genes.is_published OR genomics.genes.review_status IN ('approved', 'published') THEN genomics.genes.summary
+                ELSE EXCLUDED.summary
+              END,
+              source_record = CASE
+                WHEN genomics.genes.is_published OR genomics.genes.review_status IN ('approved', 'published') THEN genomics.genes.source_record
+                ELSE EXCLUDED.source_record
+              END,
+              is_published = genomics.genes.is_published,
+              is_quarantined = CASE
+                WHEN genomics.genes.is_quarantined = true THEN true
+                ELSE EXCLUDED.is_quarantined
+              END,
+              review_status = CASE
+                WHEN genomics.genes.is_published THEN genomics.genes.review_status
+                WHEN genomics.genes.is_quarantined = true THEN genomics.genes.review_status
+                ELSE EXCLUDED.review_status
+              END,
+              source_retrieval_date = NOW(),
+              updated_at = NOW()
+            RETURNING id
+          `;
+          gene = insertedGene;
+          totalGenes++;
+        }
 
         // Link Disease-Gene
         await sql`
@@ -874,47 +1047,160 @@ export async function runIngestionPipeline(): Promise<IngestionResult> {
       for (const varSpec of dataset.variants) {
         console.log(`    Processing ClinVar variant ${varSpec.preferredName} (${varSpec.clinvarVcv})...`);
 
-        const [variant] = await sql`
-          INSERT INTO genomics.variants (
-            clinvar_vcv, preferred_name, hgvs_cdna, hgvs_protein,
-            dbsnp_id, variant_type, molecular_consequence,
-            assembly, chromosome, position_vcf, ref_allele, alt_allele,
-            clinical_significance, review_status_clinvar, gold_stars,
-            source_record, review_status, is_published, is_quarantined,
-            source_retrieval_date, source_payload_version
-          )
-          VALUES (
-            ${varSpec.clinvarVcv}, ${varSpec.preferredName}, ${varSpec.hgvsCdna},
-            ${varSpec.hgvsProtein}, ${varSpec.dbsnpId}, ${varSpec.variantType},
-            ${varSpec.molecularConsequence}, 'GRCh38', ${varSpec.chromosome},
-            ${varSpec.positionVcf}, ${varSpec.refAllele}, ${varSpec.altAllele},
-            ${varSpec.significance}, ${varSpec.reviewStatusClinvar}, ${varSpec.goldStars},
-            ${JSON.stringify(varSpec)}::jsonb,
-            'source_imported', true, false,
-            NOW(), 'ClinVar-NCBI-v1'
-          )
-          ON CONFLICT (clinvar_vcv) DO UPDATE SET
-            preferred_name = EXCLUDED.preferred_name,
-            hgvs_cdna = EXCLUDED.hgvs_cdna,
-            hgvs_protein = EXCLUDED.hgvs_protein,
-            dbsnp_id = EXCLUDED.dbsnp_id,
-            variant_type = EXCLUDED.variant_type,
-            molecular_consequence = EXCLUDED.molecular_consequence,
-            chromosome = EXCLUDED.chromosome,
-            position_vcf = EXCLUDED.position_vcf,
-            ref_allele = EXCLUDED.ref_allele,
-            alt_allele = EXCLUDED.alt_allele,
-            clinical_significance = EXCLUDED.clinical_significance,
-            review_status_clinvar = EXCLUDED.review_status_clinvar,
-            gold_stars = EXCLUDED.gold_stars,
-            source_record = EXCLUDED.source_record,
-            is_published = true,
-            is_quarantined = false,
-            source_retrieval_date = NOW(),
-            updated_at = NOW()
-          RETURNING id
+        // Check if Variant exists and is an approved record
+        const [existingVariant] = await sql`
+          SELECT id, clinvar_vcv, preferred_name, assembly, transcript_version, hgvs_cdna,
+                 chromosome, position_vcf, ref_allele, alt_allele, clinical_significance,
+                 review_status_clinvar, gold_stars, review_status, is_published, is_quarantined, version_lock
+          FROM genomics.variants
+          WHERE clinvar_vcv = ${varSpec.clinvarVcv}
+          LIMIT 1
         `;
-        totalVariants++;
+
+        let variant: any;
+        const isVarApproved = Boolean(
+          existingVariant && ((existingVariant as any).is_published || (existingVariant as any).review_status === "approved" || (existingVariant as any).review_status === "published")
+        );
+
+        if (isVarApproved) {
+          variant = existingVariant;
+          const hasVarChanges =
+            varSpec.significance !== (existingVariant as any).clinical_significance ||
+            varSpec.goldStars !== (existingVariant as any).gold_stars ||
+            varSpec.reviewStatusClinvar !== (existingVariant as any).review_status_clinvar;
+
+          if (hasVarChanges) {
+            try {
+              await proposeIngestionRevision({
+                entityType: "variant",
+                entityId: (existingVariant as any).id,
+                expectedVersionLock: Number((existingVariant as any).version_lock || 1),
+                data: {
+                  clinvar_vcv: varSpec.clinvarVcv,
+                  preferred_name: (existingVariant as any).preferred_name,
+                  assembly: (existingVariant as any).assembly || "GRCh38",
+                  transcript_version: (existingVariant as any).transcript_version || null,
+                  hgvs_cdna: (existingVariant as any).hgvs_cdna || null,
+                  chromosome: varSpec.chromosome || (existingVariant as any).chromosome || null,
+                  position_vcf: varSpec.positionVcf ? Number(varSpec.positionVcf) : null,
+                  ref_allele: varSpec.refAllele || (existingVariant as any).ref_allele || null,
+                  alt_allele: varSpec.altAllele || (existingVariant as any).alt_allele || null,
+                  clinical_significance: varSpec.significance,
+                  review_status_clinvar: varSpec.reviewStatusClinvar,
+                  gold_stars: varSpec.goldStars,
+                },
+                provenance: {
+                  source_id: "pipeline_ingestion",
+                  retrieval_date: new Date().toISOString(),
+                  external_ids: { clinvar_vcv: varSpec.clinvarVcv },
+                  references: [],
+                },
+                changeSummary: `Pipeline ingestion proposed updates for approved variant ${varSpec.clinvarVcv}`,
+              });
+              console.log(`[Ingestion Protected] Proposed revision created for approved variant: ${varSpec.clinvarVcv}`);
+            } catch (vRevErr: any) {
+              console.warn(`[Ingestion Revision Warn] Could not propose revision for variant ${varSpec.clinvarVcv}: ${vRevErr.message}`);
+            }
+          }
+          totalVariants++;
+        } else {
+          const [insertedVariant] = await sql`
+            INSERT INTO genomics.variants (
+              clinvar_vcv, preferred_name, hgvs_cdna, hgvs_protein,
+              dbsnp_id, variant_type, molecular_consequence,
+              assembly, chromosome, position_vcf, ref_allele, alt_allele,
+              clinical_significance, review_status_clinvar, gold_stars,
+              source_record, review_status, is_published, is_quarantined,
+              source_retrieval_date, source_payload_version
+            )
+            VALUES (
+              ${varSpec.clinvarVcv}, ${varSpec.preferredName}, ${varSpec.hgvsCdna},
+              ${varSpec.hgvsProtein}, ${varSpec.dbsnpId}, ${varSpec.variantType},
+              ${varSpec.molecularConsequence}, 'GRCh38', ${varSpec.chromosome},
+              ${varSpec.positionVcf}, ${varSpec.refAllele}, ${varSpec.altAllele},
+              ${varSpec.significance}, ${varSpec.reviewStatusClinvar}, ${varSpec.goldStars},
+              ${JSON.stringify(varSpec)}::jsonb,
+              'source_imported', false, false,
+              NOW(), 'ClinVar-NCBI-v1'
+            )
+            ON CONFLICT (clinvar_vcv) DO UPDATE SET
+              preferred_name = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.preferred_name
+                ELSE EXCLUDED.preferred_name
+              END,
+              hgvs_cdna = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.hgvs_cdna
+                ELSE EXCLUDED.hgvs_cdna
+              END,
+              hgvs_protein = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.hgvs_protein
+                ELSE EXCLUDED.hgvs_protein
+              END,
+              dbsnp_id = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.dbsnp_id
+                ELSE EXCLUDED.dbsnp_id
+              END,
+              variant_type = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.variant_type
+                ELSE EXCLUDED.variant_type
+              END,
+              molecular_consequence = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.molecular_consequence
+                ELSE EXCLUDED.molecular_consequence
+              END,
+              chromosome = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.chromosome
+                ELSE EXCLUDED.chromosome
+              END,
+              position_vcf = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.position_vcf
+                ELSE EXCLUDED.position_vcf
+              END,
+              ref_allele = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.ref_allele
+                ELSE EXCLUDED.ref_allele
+              END,
+              alt_allele = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.alt_allele
+                ELSE EXCLUDED.alt_allele
+              END,
+              clinical_significance = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.clinical_significance
+                ELSE EXCLUDED.clinical_significance
+              END,
+              review_status_clinvar = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.review_status_clinvar
+                ELSE EXCLUDED.review_status_clinvar
+              END,
+              gold_stars = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.gold_stars
+                ELSE EXCLUDED.gold_stars
+              END,
+              source_record = CASE
+                WHEN genomics.variants.is_published OR genomics.variants.review_status IN ('approved', 'published') THEN genomics.variants.source_record
+                ELSE EXCLUDED.source_record
+              END,
+              is_published = genomics.variants.is_published,
+              is_quarantined = CASE
+                WHEN genomics.variants.is_quarantined = true THEN true
+                ELSE EXCLUDED.is_quarantined
+              END,
+              quarantine_reason = CASE
+                WHEN genomics.variants.is_quarantined = true THEN genomics.variants.quarantine_reason
+                ELSE EXCLUDED.quarantine_reason
+              END,
+              review_status = CASE
+                WHEN genomics.variants.is_published THEN genomics.variants.review_status
+                WHEN genomics.variants.is_quarantined = true THEN genomics.variants.review_status
+                ELSE EXCLUDED.review_status
+              END,
+              source_retrieval_date = NOW(),
+              updated_at = NOW()
+            RETURNING id
+          `;
+          variant = insertedVariant;
+          totalVariants++;
+        }
 
         // Link Variant-Gene
         const [targetGene] = await sql`SELECT id FROM genomics.genes WHERE symbol = ${varSpec.geneSymbol} LIMIT 1`;

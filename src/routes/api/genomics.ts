@@ -23,6 +23,11 @@ import { assertAdminSession, assertSameOriginIfBrowser } from "@/genomics/servic
 import { runIngestionPipeline } from "@/genomics/services/ingestion/pipeline";
 import { runDynamicIngestion } from "@/genomics/services/ingestion/dynamic_engine";
 import { inngest } from "@/genomics/services/inngest/client";
+import {
+  isR2Configured,
+  listR2Objects,
+  archiveGenomicsExportToR2,
+} from "@/genomics/services/storage/r2.server";
 import { neon } from "@neondatabase/serverless";
 
 function getSql() {
@@ -178,6 +183,42 @@ export const Route = createFileRoute("/api/genomics")({
             return Response.json({ items: res });
           }
 
+          if (action === "r2_archives") {
+            await assertAdminSession(request, ["admin", "curator", "director"]);
+            if (!isR2Configured()) {
+              return Response.json({ configured: false, items: [] });
+            }
+            const prefix = url.searchParams.get("prefix") || "genomics/";
+            const items = await listR2Objects(prefix);
+            return Response.json({ configured: true, items });
+          }
+
+          if (action === "statistics") {
+            const sql = getSql();
+            const rows = await sql`
+              SELECT
+                id, study_code, title, entity_type, entity_id,
+                country, division, district, observation_scope, population_group,
+                cohort_size, affected_count, carrier_count,
+                carrier_frequency, allele_frequency, prevalence_per_100k,
+                uncertainty_note, study_methodology, study_period,
+                created_at, updated_at
+              FROM genomics.population_studies
+              WHERE is_published = true
+                AND (is_quarantined IS FALSE OR is_quarantined IS NULL)
+                AND review_status != 'quarantined'
+              ORDER BY created_at DESC
+            `;
+            return Response.json({
+              total_studies: rows.length,
+              studies: rows,
+              metadata: {
+                note: "Statistics are calculated from individual approved study records. Frequencies are study-specific and must not be combined across studies with different populations or methodologies.",
+                generated_at: new Date().toISOString(),
+              },
+            });
+          }
+
           return Response.json({ error: `Unknown action: ${action}` }, { status: 400 });
         } catch (err: any) {
           if (err instanceof Response) return err;
@@ -193,8 +234,8 @@ export const Route = createFileRoute("/api/genomics")({
           const action = body.action;
 
           if (action === "review") {
-            // Enforce server-side authorization check against neon_auth (admin, curator, or director)
-            const user = await assertAdminSession(request, ["admin", "curator", "director"]);
+            // Enforce server-side authorization: only director or admin can submit review decisions (curators cannot self-approve)
+            const user = await assertAdminSession(request, ["director", "admin"]);
             const { entityType, entityId, decision, notes, proposedChanges } = body;
 
             if (!entityType || !entityId || !decision) {
@@ -218,58 +259,33 @@ export const Route = createFileRoute("/api/genomics")({
           }
 
           if (action === "ingest") {
-            // Enforce server-side authorization check (only admin or director can trigger data ingestion)
-            await assertAdminSession(request, ["admin", "director"]);
-            const result = await runIngestionPipeline();
-            return Response.json({ success: true, result });
+            // Enforce revision & scientific review workflow: legacy direct-publish ingestion is disabled
+            await assertAdminSession(request, ["admin"]);
+            return Response.json(
+              {
+                error: "REVISION_WORKFLOW_REQUIRED",
+                message:
+                  "Direct unreviewed publication via legacy 'ingest' is disabled. Use /api/genomics-imports to create draft revisions subject to scientific review.",
+              },
+              { status: 403 }
+            );
           }
 
           if (action === "dynamic_ingest") {
-            // Enforce server-side authorization check (only admin or director)
-            await assertAdminSession(request, ["admin", "director"]);
-            const { config, async: runAsync = true } = body;
-            if (!config || !Array.isArray(config.conditions)) {
-              return Response.json({ error: "Missing or invalid 'config.conditions' array in dynamic_ingest request." }, { status: 400 });
-            }
-
-            if (runAsync === false) {
-              const result = await runDynamicIngestion(config);
-              return Response.json({ success: true, result });
-            }
-
-            // Move long-running imports outside synchronous API requests
-            const sql = getSql();
-            const [job] = await sql`
-              INSERT INTO genomics.import_jobs (
-                job_name, target_disease, status, job_type, records_ingested, records_updated,
-                progress_pct, current_stage, config, started_at, created_at
-              )
-              VALUES (
-                ${config.jobName || "Dynamic-Genomics-Ingestion"},
-                ${config.conditions.map((c: any) => c.name).join(", ").slice(0, 200)},
-                'running', 'dynamic_ingest', 0, 0, 5, 'queued',
-                ${JSON.stringify(config)}::jsonb,
-                NOW(), NOW()
-              )
-              RETURNING id
-            `;
-            const jobId = (job as any).id;
-
-            // Execute dynamic ingestion
-            runDynamicIngestion(config, jobId).catch((err) => {
-              console.error(`[Background Ingestion] Job ${jobId} failed:`, err);
-            });
-
-            return Response.json({
-              success: true,
-              jobId,
-              status: "queued",
-              message: "Dynamic ingestion initiated in background. Track progress via /api/genomics?action=import_jobs",
-            }, { status: 202 });
+            // Enforce revision & scientific review workflow: legacy direct-publish dynamic_ingest is disabled
+            await assertAdminSession(request, ["admin"]);
+            return Response.json(
+              {
+                error: "REVISION_WORKFLOW_REQUIRED",
+                message:
+                  "Direct unreviewed publication via legacy 'dynamic_ingest' is disabled. Use /api/genomics-imports to create draft revisions subject to scientific review.",
+              },
+              { status: 403 }
+            );
           }
 
           if (action === "sync") {
-            await assertAdminSession(request, ["admin", "director"]);
+            await assertAdminSession(request, ["admin"]);
             const { config = {} } = body;
             const sql = getSql();
 
@@ -341,6 +357,39 @@ export const Route = createFileRoute("/api/genomics")({
             }).catch(() => {});
 
             return Response.json({ success: true, message: "Job cancellation signal registered." });
+          }
+
+          if (action === "archive_export") {
+            const user = await assertAdminSession(request, ["admin", "director"]);
+            if (!isR2Configured()) {
+              return Response.json(
+                { error: "R2_NOT_CONFIGURED", message: "Cloudflare R2 storage is not configured." },
+                { status: 503 }
+              );
+            }
+            const format = body.format === "csv" ? "csv" : "json";
+            const entity = (body.entity || "all") as SearchCategory;
+            const exported = await exportPublicGenomicsRecords({ format, entity });
+            const uploaded = await archiveGenomicsExportToR2({
+              format,
+              body: exported.body,
+              contentType: exported.contentType,
+              filename: exported.filename,
+            });
+
+            const sql = getSql();
+            await sql`
+              INSERT INTO genomics.audit_logs (actor_email, action, entity_type, entity_id, details)
+              VALUES (
+                ${user.email},
+                'R2_EXPORT_ARCHIVED',
+                'r2_object',
+                ${uploaded.key},
+                ${JSON.stringify({ bucket: uploaded.bucket, format, entity, etag: uploaded.etag })}::jsonb
+              )
+            `;
+
+            return Response.json({ success: true, archived: uploaded });
           }
 
           return Response.json({ error: `Unknown POST action: ${action}` }, { status: 400 });

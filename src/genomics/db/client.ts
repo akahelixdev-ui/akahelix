@@ -602,7 +602,10 @@ export async function searchGenomics(
               WHERE dpr2.phenotype_id = p.id
                 AND d2.is_published = true AND (d2.is_quarantined IS FALSE OR d2.is_quarantined IS NULL)) as diseases
       FROM genomics.phenotypes p
-      WHERE EXISTS (
+      WHERE COALESCE((to_jsonb(p)->>'is_published')::boolean, true) = true
+        AND COALESCE((to_jsonb(p)->>'is_quarantined')::boolean, false) = false
+        AND COALESCE(to_jsonb(p)->>'review_status', 'published') != 'quarantined'
+        AND EXISTS (
         SELECT 1
         FROM genomics.disease_phenotype_relationships dpr
         JOIN genomics.diseases d ON d.id = dpr.disease_id
@@ -623,8 +626,10 @@ export async function searchGenomics(
     publications = await sql`
       SELECT id, pmid, pmcid, doi, title, authors, journal, pub_year, pub_date,
              'publication' as entity_type
-      FROM genomics.publications
-      WHERE 1=1
+      FROM genomics.publications pub
+      WHERE COALESCE((to_jsonb(pub)->>'is_published')::boolean, true) = true
+        AND COALESCE((to_jsonb(pub)->>'is_quarantined')::boolean, false) = false
+        AND COALESCE(to_jsonb(pub)->>'review_status', 'published') != 'quarantined'
         ${hasQuery ? sql`AND (
           pmid ILIKE ${q}
           OR pmcid ILIKE ${q}
@@ -691,13 +696,16 @@ export async function getResearchPublications(options: {
        FROM genomics.scientific_references ref
        WHERE ref.publication_id = p.id) as referenced_entities
     FROM genomics.publications p
+    WHERE COALESCE((to_jsonb(p)->>'is_published')::boolean, true) = true
+      AND COALESCE((to_jsonb(p)->>'is_quarantined')::boolean, false) = false
+      AND COALESCE(to_jsonb(p)->>'review_status', 'published') != 'quarantined'
   `;
 
   if (options.search) {
     const s = `%${options.search}%`;
     baseQuery = sql`
       ${baseQuery}
-      WHERE p.title ILIKE ${s} OR p.pmid ILIKE ${s} OR p.journal ILIKE ${s}
+      AND (p.title ILIKE ${s} OR p.pmid ILIKE ${s} OR p.journal ILIKE ${s})
     `;
   }
 
@@ -710,7 +718,10 @@ export async function getResearchPublications(options: {
   const [totalRow] = await sql`
     SELECT count(*)::int as total
     FROM genomics.publications p
-    ${options.search ? sql`WHERE p.title ILIKE ${'%' + options.search + '%'} OR p.pmid ILIKE ${'%' + options.search + '%'}` : sql``}
+    WHERE COALESCE((to_jsonb(p)->>'is_published')::boolean, true) = true
+      AND COALESCE((to_jsonb(p)->>'is_quarantined')::boolean, false) = false
+      AND COALESCE(to_jsonb(p)->>'review_status', 'published') != 'quarantined'
+      ${options.search ? sql`AND (p.title ILIKE ${'%' + options.search + '%'} OR p.pmid ILIKE ${'%' + options.search + '%'})` : sql``}
   `;
 
   const total = Number((totalRow as any)?.total || 0);

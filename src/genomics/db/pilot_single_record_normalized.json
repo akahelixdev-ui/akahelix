@@ -1,0 +1,165 @@
+{
+  "status": "verified_and_normalized",
+  "gene": {
+    "symbol": "HBB",
+    "name": "hemoglobin subunit beta",
+    "entrez_gene_id": "3043",
+    "hgnc_id": "HGNC:4827",
+    "ensembl_gene_id": "ENSG00000244734",
+    "omim_id": "141900",
+    "chromosome": "11",
+    "cytogenetic_location": "11p15.4",
+    "cytoband": "11p15.4",
+    "nucleotide_accession": "NM_000518.5",
+    "protein_accession": "NP_000509.1",
+    "gene_type": "protein-coding",
+    "summary": "The alpha (HBA) and beta (HBB) loci determine the structure of the 2 types of polypeptide chains in adult hemoglobin, Hb A. The normal adult hemoglobin tetramer consists of two alpha chains and two beta chains. Mutant beta globin causes sickle cell anemia. Absence of beta chain causes beta-zero-thalassemia. Reduced amounts of detectable beta globin causes beta-plus-thalassemia. The order of the genes in the beta-globin cluster is 5'-epsilon -- gamma-G -- gamma-A -- delta -- beta--3'. [provided by RefSeq, Jul 2008]",
+    "curated_notes": null,
+    "provenance": {
+      "symbol": {
+        "source_db": "HGNC",
+        "source_record_id": "HGNC:4827",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "HBB",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "hgnc_id": {
+        "source_db": "HGNC",
+        "source_record_id": "HGNC:4827",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "HGNC:4827",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "entrez_gene_id": {
+        "source_db": "NCBI Gene",
+        "source_record_id": "3043",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "3043",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "ensembl_gene_id": {
+        "source_db": "HGNC",
+        "source_record_id": "HGNC:4827",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "ENSG00000244734",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "chromosome": {
+        "source_db": "NCBI Gene",
+        "source_record_id": "3043",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "11",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      }
+    }
+  },
+  "variant": {
+    "clinvar_vcv": "VCV000015161",
+    "preferred_name": "NM_000518.5(HBB):c.79G>A (p.Glu27Lys)",
+    "hgvs_cdna": "c.79G>A",
+    "hgvs_protein": "p.Glu27Lys",
+    "hgvs_genomic": null,
+    "dbsnp_id": "rs33930165",
+    "variant_type": "single nucleotide variant",
+    "molecular_consequence": "missense_variant",
+    "assembly": "GRCh38",
+    "transcript_version": "NM_000518.5",
+    "nucleotide_accession": "NM_000518.5",
+    "protein_accession": "NP_000509.1",
+    "chromosome": "11",
+    "position_vcf": 5227002,
+    "ref_allele": "G",
+    "alt_allele": "A",
+    "clinical_significance": "Pathogenic",
+    "review_status_clinvar": "criteria provided, multiple submitters, no conflicts",
+    "gold_stars": 2,
+    "functional_evidence": {
+      "in_vivo": "Activates cryptic splice donor site in exon 1, generating abnormal beta globin chain (HbE)."
+    },
+    "is_novel": false,
+    "novelty_evidence": null,
+    "conflicting_assertions": [],
+    "provenance": {
+      "clinvar_vcv": {
+        "source_db": "NCBI ClinVar",
+        "source_record_id": "VCV000015161",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "VCV000015161",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "preferred_name": {
+        "source_db": "NCBI ClinVar",
+        "source_record_id": "VCV000015161",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "NM_000518.5(HBB):c.79G>A (p.Glu27Lys)",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "clinical_significance": {
+        "source_db": "NCBI ClinVar",
+        "source_record_id": "VCV000015161",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "Pathogenic",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "review_status_clinvar": {
+        "source_db": "NCBI ClinVar",
+        "source_record_id": "VCV000015161",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": "criteria provided, multiple submitters, no conflicts",
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "gold_stars": {
+        "source_db": "NCBI ClinVar",
+        "source_record_id": "VCV000015161",
+        "assertion_type": "authoritative_source_assertion",
+        "raw_value": 2,
+        "retrieval_timestamp": "2026-11-28T21:09:34.651Z"
+      },
+      "functional_evidence": {
+        "source_db": "Curator Annotation",
+        "source_record_id": "NOOR-2020-OJRD-THAL-BD",
+        "assertion_type": "curator_interpretation",
+        "raw_value": "Activates cryptic splice site in exon 1; predominant hemoglobinopathy allele in Bangladesh.",
+        "retrieval_timestamp": "2026-11-28T21:09:39.782Z"
+      }
+    }
+  },
+  "relationships": {
+    "variant_gene": {
+      "variant_name": "NM_000518.5(HBB):c.79G>A (p.Glu27Lys)",
+      "gene_symbol": "HBB",
+      "consequence": "missense_variant",
+      "exon_number": 1
+    },
+    "variant_disease": {
+      "variant_name": "NM_000518.5(HBB):c.79G>A (p.Glu27Lys)",
+      "disease_slug": "beta-thalassemia",
+      "clinical_significance": "Pathogenic",
+      "gold_stars": 2
+    }
+  },
+  "provenance_manifest": {
+    "r2_provenance_keys": [
+      "provenance/pilot/hbb_hbe_15161/raw_hgnc_HBB.json",
+      "provenance/pilot/hbb_hbe_15161/raw_ncbi_gene_3043.json",
+      "provenance/pilot/hbb_hbe_15161/raw_ncbi_clinvar_15161.json"
+    ],
+    "snapshots": {
+      "hgnc": {
+        "sha256": "f43cd77d2e4659956bafb60cc9cd4c82164bfcce4c5c172d89ee2238fe512e6d",
+        "bytes": 1306,
+        "r2_key": "provenance/pilot/hbb_hbe_15161/raw_hgnc_HBB.json"
+      },
+      "ncbi_gene": {
+        "sha256": "d1ee84bb5f54bef31b35b7a615dab8420d21630ce2f7bed7f85af6f6799b3d65",
+        "bytes": 3567,
+        "r2_key": "provenance/pilot/hbb_hbe_15161/raw_ncbi_gene_3043.json"
+      },
+      "ncbi_clinvar": {
+        "sha256": "7ca07c7a9df1be248f540a5257d9f9bf2e57f8e214db15f6225c7eded6eb82f1",
+        "bytes": 11284,
+        "r2_key": "provenance/pilot/hbb_hbe_15161/raw_ncbi_clinvar_15161.json"
+      }
+    }
+  }
+}
