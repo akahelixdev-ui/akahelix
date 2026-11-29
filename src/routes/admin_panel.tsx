@@ -1,4 +1,4 @@
-import { useAuth, useClerk, useSignIn } from "@clerk/tanstack-react-start";
+import { useAuth, useClerk } from "@clerk/tanstack-react-start";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -134,7 +134,6 @@ function ClerkAdminLoginForm({
   onError: (msg: string | null) => void;
   loginError: string | null;
 }) {
-  const { isLoaded, signIn, setActive } = useSignIn();
   const { isSignedIn } = useAuth();
   const clerk = useClerk();
   const [email, setEmail] = useState("");
@@ -161,7 +160,7 @@ function ClerkAdminLoginForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isLoaded || !signIn) {
+    if (!clerk?.loaded || !clerk?.client?.signIn) {
       onError("Authentication gateway is initializing. Please wait a moment and try again.");
       return;
     }
@@ -172,13 +171,13 @@ function ClerkAdminLoginForm({
     const inputPass = password.trim();
 
     try {
-      const result = await signIn.create({
+      const result = await clerk.client.signIn.create({
         identifier: inputEmail,
         password: inputPass,
       });
 
       if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId });
+        await clerk.setActive({ session: result.createdSessionId });
 
         // Retrieve Clerk session JWT to verify server-side permissions
         const token = await clerk.session?.getToken();
