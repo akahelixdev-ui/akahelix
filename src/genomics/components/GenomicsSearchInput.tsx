@@ -19,6 +19,8 @@ interface GenomicsSearchInputProps {
   initialCategory?: SearchCategory | undefined;
   placeholder?: string | undefined;
   autoFocus?: boolean | undefined;
+  compact?: boolean | undefined;
+  showQuickChips?: boolean | undefined;
   onSearch?: ((query: string, category: SearchCategory) => void) | undefined;
   className?: string | undefined;
 }
@@ -28,6 +30,8 @@ export function GenomicsSearchInput({
   initialCategory = "all",
   placeholder = "Search gene (e.g. HBB, ATP7B), disease, ClinVar VCV, cohort (e.g. Rangpur), or PMID...",
   autoFocus = false,
+  compact = false,
+  showQuickChips = true,
   onSearch,
   className = "",
 }: GenomicsSearchInputProps) {
@@ -35,6 +39,8 @@ export function GenomicsSearchInput({
   const [category, setCategory] = useState<SearchCategory>(initialCategory);
   const [suggestions, setSuggestions] = useState<AutocompleteItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const userInteractedRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -42,13 +48,15 @@ export function GenomicsSearchInput({
 
   useEffect(() => {
     setQuery(initialQuery);
+    userInteractedRef.current = false;
+    setIsOpen(false);
   }, [initialQuery]);
 
   useEffect(() => {
     setCategory(initialCategory);
   }, [initialCategory]);
 
-  // Debounced autocomplete query
+  // Debounced autocomplete query - only open suggestions if user actively typed and is focused
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
@@ -68,7 +76,10 @@ export function GenomicsSearchInput({
           const data = await res.json();
           if (active) {
             setSuggestions(data.items || []);
-            setIsOpen((data.items || []).length > 0);
+            // ONLY open if user has actively interacted and the input is currently focused
+            if (userInteractedRef.current && isFocused && (data.items || []).length > 0) {
+              setIsOpen(true);
+            }
             setActiveIndex(-1);
           }
         }
@@ -83,13 +94,14 @@ export function GenomicsSearchInput({
       active = false;
       clearTimeout(timer);
     };
-  }, [query, category]);
+  }, [query, category, isFocused]);
 
   // Handle click outside to close dropdown
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
+        userInteractedRef.current = false;
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -101,6 +113,7 @@ export function GenomicsSearchInput({
     const clean = query.trim();
     if (!clean) return;
 
+    userInteractedRef.current = false;
     setIsOpen(false);
     if (onSearch) {
       onSearch(clean, category);
@@ -113,6 +126,7 @@ export function GenomicsSearchInput({
   };
 
   const handleSelectSuggestion = (item: AutocompleteItem) => {
+    userInteractedRef.current = false;
     setIsOpen(false);
     navigate({ to: item.url as any });
   };
@@ -166,12 +180,19 @@ export function GenomicsSearchInput({
       <form onSubmit={handleSubmit} className="relative">
         <div className="flex flex-col sm:flex-row items-stretch border border-border bg-paper rounded-[3px] focus-within:border-foreground transition-colors shadow-xs">
           {/* Category Dropdown */}
-          <div className="border-b sm:border-b-0 sm:border-r border-border bg-mist/60 px-3 py-2 flex items-center shrink-0">
+          <div className={cn(
+            "border-b sm:border-b-0 sm:border-r border-border bg-mist/60 px-3 flex items-center shrink-0",
+            compact ? "py-1.5" : "py-2"
+          )}>
             <label htmlFor="genomics-category" className="sr-only">Category</label>
             <select
               id="genomics-category"
               value={category}
-              onChange={(e) => setCategory(e.target.value as SearchCategory)}
+              onChange={(e) => {
+                setCategory(e.target.value as SearchCategory);
+                userInteractedRef.current = false;
+                setIsOpen(false);
+              }}
               className="label-mono bg-transparent text-muted-foreground hover:text-foreground outline-none cursor-pointer text-[11px]"
             >
               <option value="all">ALL ENTITIES</option>
@@ -185,14 +206,26 @@ export function GenomicsSearchInput({
           </div>
 
           {/* Search Input Field */}
-          <div className="flex-1 flex items-center px-4 py-3 relative">
+          <div className={cn(
+            "flex-1 flex items-center px-4 relative",
+            compact ? "py-2" : "py-3"
+          )}>
             <MagnifyingGlass size={16} className="text-muted-foreground mr-3 shrink-0" />
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                userInteractedRef.current = true;
+                setQuery(e.target.value);
+              }}
               onFocus={() => {
-                if (suggestions.length > 0) setIsOpen(true);
+                setIsFocused(true);
+                if (userInteractedRef.current && suggestions.length > 0) {
+                  setIsOpen(true);
+                }
+              }}
+              onBlur={() => {
+                setIsFocused(false);
               }}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
@@ -208,6 +241,7 @@ export function GenomicsSearchInput({
               <button
                 type="button"
                 onClick={() => {
+                  userInteractedRef.current = false;
                   setQuery("");
                   setSuggestions([]);
                   setIsOpen(false);
@@ -223,9 +257,12 @@ export function GenomicsSearchInput({
           {/* Minimalist Search Button */}
           <button
             type="submit"
-            className="label-mono bg-foreground hover:bg-foreground/90 text-background px-6 py-3 sm:py-2 flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0 text-[11px]"
+            className={cn(
+              "label-mono bg-foreground hover:bg-foreground/90 text-background px-6 flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0 text-[11px]",
+              compact ? "py-2" : "py-3 sm:py-2"
+            )}
           >
-            <span>Query</span>
+            <span>Search</span>
             <ArrowRight size={12} />
           </button>
         </div>
@@ -284,53 +321,55 @@ export function GenomicsSearchInput({
         </div>
       )}
 
-      {/* Recommended Quick Chips */}
-      <div className="mt-3 flex items-center flex-wrap gap-2 text-[11px] font-mono text-muted-foreground">
-        <span className="label-mono text-muted-foreground text-[10px]">Authoritative Targets:</span>
-        <button
-          type="button"
-          onClick={() => handleQuickChip("Rangpur", "population_studies")}
-          className="label-mono border border-emerald-600/30 px-2 py-0.5 rounded-[2px] bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:border-emerald-600/60 transition-colors text-[10px] inline-flex items-center gap-1"
-        >
-          <span>🇧🇩</span>
-          <span>Rangpur Cohort (27.1%)</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleQuickChip("HBB", "genes")}
-          className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
-        >
-          Gene: HBB
-        </button>
-        <button
-          type="button"
-          onClick={() => handleQuickChip("Beta-thalassemia", "diseases")}
-          className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
-        >
-          Beta-thalassemia
-        </button>
-        <button
-          type="button"
-          onClick={() => handleQuickChip("Wilson Disease", "diseases")}
-          className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
-        >
-          Wilson Disease (BSMMU)
-        </button>
-        <button
-          type="button"
-          onClick={() => handleQuickChip("c.79G>A", "variants")}
-          className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
-        >
-          HBB c.79G&gt;A (HbE)
-        </button>
-        <button
-          type="button"
-          onClick={() => handleQuickChip("Noor", "publications")}
-          className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
-        >
-          Noor et al. (2020)
-        </button>
-      </div>
+      {/* Recommended Quick Chips - Only shown if enabled and query is empty */}
+      {showQuickChips && !query.trim() && (
+        <div className="mt-3 flex items-center flex-wrap gap-2 text-[11px] font-mono text-muted-foreground">
+          <span className="label-mono text-muted-foreground text-[10px]">Authoritative Targets:</span>
+          <button
+            type="button"
+            onClick={() => handleQuickChip("Rangpur", "population_studies")}
+            className="label-mono border border-emerald-600/30 px-2 py-0.5 rounded-[2px] bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:border-emerald-600/60 transition-colors text-[10px] inline-flex items-center gap-1"
+          >
+            <span>🇧🇩</span>
+            <span>Rangpur Cohort (27.1%)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickChip("HBB", "genes")}
+            className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
+          >
+            Gene: HBB
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickChip("Beta-thalassemia", "diseases")}
+            className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
+          >
+            Beta-thalassemia
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickChip("Wilson Disease", "diseases")}
+            className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
+          >
+            Wilson Disease (BSMMU)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickChip("c.79G>A", "variants")}
+            className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
+          >
+            HBB c.79G&gt;A (HbE)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickChip("Noor", "publications")}
+            className="label-mono border border-border px-2 py-0.5 rounded-[2px] bg-mist/50 hover:border-foreground/40 hover:text-foreground transition-colors text-[10px]"
+          >
+            Noor et al. (2020)
+          </button>
+        </div>
+      )}
     </div>
   );
 }
