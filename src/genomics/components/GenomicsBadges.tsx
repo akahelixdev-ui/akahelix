@@ -106,7 +106,7 @@ export function BangladeshEvidenceBadge({
         "label-mono inline-flex items-center gap-1 rounded-[2px] border border-emerald-600/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:text-emerald-300",
         className
       )}
-      title="Documented in Bangladeshi population cohort / BGDD framework"
+      title="Documented in Bangladeshi population cohort surveillance"
     >
       <span aria-hidden="true">🇧🇩</span>
       <span>BD Evidence{division ? ` · ${division}` : scope ? ` · ${scope}` : ""}</span>

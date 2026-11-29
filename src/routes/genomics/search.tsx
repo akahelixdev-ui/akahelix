@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUpRight,
@@ -181,11 +181,10 @@ function GenomicsSearchPage() {
               <span className="text-foreground font-semibold">Scientific Query</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-[2px] font-semibold inline-flex items-center gap-1">
-                <span>🇧🇩</span>
-                <span>BGDD Integrated</span>
+              <span className="text-[10px] text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-[2px] font-mono">
+                Independent Database
               </span>
-              <span className="text-[10px] bg-muted border border-border px-1.5 py-0.5 rounded text-muted-foreground">
+              <span className="text-[10px] bg-muted border border-border px-1.5 py-0.5 rounded text-muted-foreground font-mono">
                 GRCh38.p14
               </span>
             </div>
@@ -780,7 +779,7 @@ function GenomicsSearchPage() {
                 </section>
               )}
 
-            {/* 4. Population Studies Section (BGDD Integrated) */}
+            {/* 4. Population Studies Section */}
             {(search.category === "all" || search.category === "population_studies") &&
               populationStudies.length > 0 && (
                 <section>
@@ -790,7 +789,7 @@ function GenomicsSearchPage() {
                         Bangladesh Population Studies & Regional Epidemiology ({populationStudies.length})
                       </SectionLabel>
                       <span className="label-mono text-[10px] text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-[2px] font-semibold">
-                        🇧🇩 BGDD Surveillance
+                        🇧🇩 Regional Surveillance
                       </span>
                     </div>
                     {search.category === "all" && (

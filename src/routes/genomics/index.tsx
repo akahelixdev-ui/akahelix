@@ -130,9 +130,8 @@ function GenomicsIndexPage() {
           <div className="max-w-4xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 mb-4 flex-wrap justify-center">
               <Chip>Genomics Research Gateway</Chip>
-              <span className="label-mono text-[10px] text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-[2px] font-semibold inline-flex items-center gap-1">
-                <span>🇧🇩</span>
-                <span>BGDD Integrated Knowledge Base</span>
+              <span className="label-mono text-[10px] text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-[2px]">
+                Independent Curation Database
               </span>
               <span className="label-mono text-[10px] text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-[2px]">
                 GRCh38.p14 · RUO
