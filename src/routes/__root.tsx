@@ -187,7 +187,7 @@ function RootComponent() {
   const appTree = (
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
-        <SmoothScroll />
+        {!isPortal && <SmoothScroll />}
         {!isPortal && <Header />}
         <main className="overflow-x-clip w-full max-w-full">
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

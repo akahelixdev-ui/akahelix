@@ -226,7 +226,7 @@ function FieldByFieldDiffTable({
             : "No scientific fields to display."}
         </p>
       ) : (
-        <div className="overflow-x-auto max-h-72 overflow-y-auto">
+        <div className="overflow-x-auto max-h-72 overflow-y-auto overscroll-contain touch-pan-y" data-lenis-prevent>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-border font-mono text-[11px] uppercase text-muted-foreground">
@@ -308,7 +308,7 @@ function LegacyRecordBaselineView({ record }: { record: any }) {
         </span>
       </div>
 
-      <div className="overflow-x-auto max-h-80 overflow-y-auto">
+      <div className="overflow-x-auto max-h-80 overflow-y-auto overscroll-contain touch-pan-y" data-lenis-prevent>
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-border font-mono text-[11px] uppercase text-muted-foreground">
@@ -490,9 +490,9 @@ export function RevisionHistoryDrawer({
   const canPublishOrQuarantine = userRole === "admin";
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="dialog" aria-modal="true">
-      <div className="flex h-full w-full max-w-3xl flex-col border-l border-border bg-background shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="dialog" aria-modal="true" data-lenis-prevent>
+      <div className="flex h-full w-full max-w-3xl flex-col border-l border-border bg-background shadow-2xl" data-lenis-prevent>
+        <div className="flex items-center justify-between border-b border-border px-6 py-4 shrink-0">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-wider text-blue">
               Revision History · {entityType}{typeof versionLock === "number" ? ` · Lock v${versionLock}` : ""}
@@ -521,7 +521,7 @@ export function RevisionHistoryDrawer({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto overscroll-contain touch-pan-y p-6 space-y-6" data-lenis-prevent tabIndex={0}>
           {error && (
             <div className="flex items-start gap-2 border border-red-300 bg-red-50 p-3 text-sm text-red-800">
               <WarningCircle size={18} className="mt-0.5 shrink-0" />

@@ -314,7 +314,8 @@ export function InquiriesManager({
               animate={{ x: "0%" }}
               exit={{ x: "100%" }}
               transition={{ duration: 0.4, ease: EASE }}
-              className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-border bg-paper p-6 sm:p-8 shadow-2xl overflow-y-auto"
+              className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-border bg-paper p-6 sm:p-8 shadow-2xl overflow-y-auto overscroll-contain touch-pan-y"
+              data-lenis-prevent
             >
               <div className="flex items-start justify-between border-b border-border pb-4">
                 <div>
@@ -406,7 +407,7 @@ export function InquiriesManager({
       {/* Add New Inquiry Modal */}
       <AnimatePresence>
         {isAddModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" data-lenis-prevent>
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

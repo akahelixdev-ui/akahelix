@@ -8,6 +8,13 @@ export function SmoothScroll() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
+    const isPortal = pathname.startsWith("/admin") || pathname.startsWith("/admin_panel");
+    if (isPortal) {
+      lenisRef.current?.destroy();
+      lenisRef.current = null;
+      return;
+    }
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if ("ontouchstart" in window || navigator.maxTouchPoints > 0) return;
     let cancelled = false;
@@ -28,7 +35,7 @@ export function SmoothScroll() {
       lenisRef.current?.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     lenisRef.current?.scrollTo(0, { immediate: true });

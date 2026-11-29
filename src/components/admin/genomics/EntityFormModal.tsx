@@ -210,8 +210,8 @@ export function EntityFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" role="dialog" aria-modal="true">
-      <div className="flex flex-col w-full max-w-3xl max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] border border-border bg-background shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" role="dialog" aria-modal="true" data-lenis-prevent>
+      <div className="flex flex-col w-full max-w-3xl max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] border border-border bg-background shadow-xl" data-lenis-prevent>
         <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-6 sm:py-4 shrink-0">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-wider text-blue">
@@ -231,8 +231,8 @@ export function EntityFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
-          <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4">
+        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1 overflow-hidden" data-lenis-prevent>
+          <div className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-4 py-4 sm:px-6 sm:py-5 space-y-4" data-lenis-prevent tabIndex={0}>
             {confirmDiscard && (
               <div className="mb-4 flex items-center justify-between border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                 <span>You have unsaved changes. Discard this draft?</span>
