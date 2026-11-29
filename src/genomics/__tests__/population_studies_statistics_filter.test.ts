@@ -1,6 +1,28 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import fs from "fs";
+import path from "path";
 import { neon } from "@neondatabase/serverless";
 import { Route } from "@/routes/api/genomics";
+
+// Self-loading .env fallback for test runner
+if (!process.env["DATABASE_URL"]) {
+  try {
+    const envPath = path.resolve(process.cwd(), ".env");
+    if (fs.existsSync(envPath)) {
+      const envContent = fs.readFileSync(envPath, "utf-8");
+      for (const line of envContent.split("\n")) {
+        const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
+        if (match && match[1]) {
+          const key = match[1];
+          let value = (match[2] || "").trim();
+          if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+          if (value.startsWith("'") && value.endsWith("'")) value = value.slice(1, -1);
+          process.env[key] = value;
+        }
+      }
+    }
+  } catch {}
+}
 
 describe("Population Studies Public Statistics Publication Filter Regression Test", () => {
   const dbUrl = process.env["DATABASE_URL"]!;
