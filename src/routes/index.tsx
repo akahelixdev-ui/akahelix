@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
       name: company.name,
       legalName: company.legal,
       url: `${SITE_URL}/`,
-      logo: `${SITE_URL}/favicon.svg`,
+      logo: `${SITE_URL}/logos/akahelix.png`,
       email: company.email,
       telephone: "+1-914-510-3312",
       address: {
