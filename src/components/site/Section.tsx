@@ -7,7 +7,15 @@ import { DrawRule, FadeUp, ImageReveal, RevealText, introDelay } from "./motion"
 type Tone = "paper" | "blue";
 
 /** Small chip label with a square marker, as on a specimen tag. */
-export function Chip({ children, tone = "paper", className }: { children: ReactNode; tone?: Tone; className?: string }) {
+export function Chip({
+  children,
+  tone = "paper",
+  className,
+}: {
+  children: ReactNode;
+  tone?: Tone;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -23,12 +31,29 @@ export function Chip({ children, tone = "paper", className }: { children: ReactN
 }
 
 /** Numbered section label with a drawn rule. Used on inner pages. */
-export function SectionLabel({ n, children, className, tone = "paper" }: { n: string; children: ReactNode; className?: string; tone?: Tone }) {
+export function SectionLabel({
+  n,
+  children,
+  className,
+  tone = "paper",
+}: {
+  n: string;
+  children: ReactNode;
+  className?: string;
+  tone?: Tone;
+}) {
   return (
     <div className={cn("mb-10 md:mb-14", className)}>
       <div className="flex items-center justify-between pb-4">
         <Chip tone={tone}>{children}</Chip>
-        <span className={cn("label-mono", tone === "blue" ? "text-on-blue-muted" : "text-muted-foreground")}>{n}</span>
+        <span
+          className={cn(
+            "label-mono",
+            tone === "blue" ? "text-on-blue-muted" : "text-muted-foreground",
+          )}
+        >
+          {n}
+        </span>
       </div>
       <DrawRule className={tone === "blue" ? "bg-on-blue-line" : undefined} />
     </div>
@@ -40,14 +65,16 @@ export function SectionHead({
   n,
   kicker,
   title,
+  id,
   body,
   tone = "paper",
   className,
   children,
 }: {
   n: string;
-  kicker: string;
+  kicker?: string;
   title: string;
+  id?: string;
   body?: string;
   tone?: Tone;
   className?: string;
@@ -56,19 +83,36 @@ export function SectionHead({
   return (
     <div className={cn("grid-12 gap-y-6 pb-12 md:pb-16", className)}>
       <FadeUp className="col-span-12 md:col-span-2">
-        <span className={cn("numeral block text-[clamp(2.5rem,4vw,3.75rem)]", tone === "blue" ? "text-on-blue" : "text-foreground")}>
+        <span
+          aria-hidden
+          className={cn(
+            "numeral block text-[clamp(2.5rem,4vw,3.75rem)]",
+            tone === "blue" ? "text-on-blue" : "text-foreground",
+          )}
+        >
           {n}
         </span>
       </FadeUp>
       <div className="col-span-12 md:col-span-6">
-        <FadeUp>
-          <Chip tone={tone}>{kicker}</Chip>
-        </FadeUp>
-        <RevealText text={title} className="display-lg mt-5 max-w-[18ch]" />
+        {kicker && (
+          <FadeUp className="mb-5">
+            <Chip tone={tone}>{kicker}</Chip>
+          </FadeUp>
+        )}
+        <RevealText text={title} {...(id ? { id } : {})} className="display-lg max-w-[18ch]" />
       </div>
       {(body || children) && (
         <FadeUp delay={0.15} className="col-span-12 self-end md:col-span-4">
-          {body && <p className={cn("text-[0.9375rem] leading-relaxed", tone === "blue" ? "text-on-blue-muted" : "text-muted-foreground")}>{body}</p>}
+          {body && (
+            <p
+              className={cn(
+                "text-[0.9375rem] leading-relaxed",
+                tone === "blue" ? "text-on-blue-muted" : "text-muted-foreground",
+              )}
+            >
+              {body}
+            </p>
+          )}
           {children}
         </FadeUp>
       )}
@@ -100,9 +144,19 @@ export function PageHero({
         <Chip className="mb-8">{label}</Chip>
       </FadeUp>
       <div className="grid-12 gap-y-10">
-        <RevealText as="h1" onMount delay={introDelay(0.05)} text={title} className="display-xl col-span-12 lg:col-span-10" />
+        <RevealText
+          as="h1"
+          onMount
+          delay={introDelay(0.05)}
+          text={title}
+          className="display-xl col-span-12 lg:col-span-10"
+        />
         {lede && (
-          <FadeUp onMount delay={introDelay(0.45)} className="col-span-12 md:col-span-7 md:col-start-6 lg:col-span-5 lg:col-start-8">
+          <FadeUp
+            onMount
+            delay={introDelay(0.45)}
+            className="col-span-12 md:col-span-7 md:col-start-6 lg:col-span-5 lg:col-start-8"
+          >
             <p className="lede text-muted-foreground">{lede}</p>
           </FadeUp>
         )}

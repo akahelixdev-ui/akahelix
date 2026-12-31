@@ -1,0 +1,997 @@
+/* The 3D scenes and what moves around them. Everything here also works standing still. */
+
+:root {
+  --night: oklch(0.2 0.075 266);
+  --deep: oklch(0.33 0.17 265);
+}
+
+@layer base {
+  .scene {
+    position: relative;
+  }
+}
+.scene > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.scene[data-scene="ready"] > canvas {
+  opacity: 1;
+}
+.scene-poster,
+.scene-fallback {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.9s ease;
+}
+.scene[data-scene="ready"] > .scene-poster {
+  opacity: 0;
+}
+.scene-fallback > .lab-plan,
+.scene-fallback > .lab-plan > svg,
+.scene-fallback > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Home: first screen ---------- */
+
+.hero-3d {
+  position: relative;
+  display: flex;
+  min-height: max(100svh, 42rem);
+  overflow: hidden;
+  color: var(--on-blue);
+  background:
+    radial-gradient(70% 80% at 74% 40%, oklch(0.36 0.15 264), transparent 75%), oklch(0.15 0.05 266);
+}
+/* keeps the words on calm, dark water, and hands over to the colour of the next section */
+.hero-3d-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 78%, var(--night) 100%),
+    linear-gradient(
+      90deg,
+      oklch(0.15 0.05 266 / 0.72) 0%,
+      oklch(0.15 0.05 266 / 0.5) 38%,
+      transparent 60%
+    );
+}
+.hero-3d-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.75rem;
+  padding-block: 6.5rem 5rem;
+}
+.hero-3d-call {
+  margin-top: 0.75rem;
+}
+/* a low window: everything down to the button still fits on the first screen */
+@media (orientation: landscape) and (height < 52rem) {
+  .hero-3d {
+    min-height: max(100svh, 30rem);
+  }
+  .hero-3d-text {
+    gap: 1.25rem;
+    padding-block: 5.5rem 3.5rem;
+  }
+  .hero-3d-text .display-xl {
+    font-size: clamp(2.5rem, 11.5svh, 6rem);
+  }
+}
+.hero-3d-cue {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 3.5rem;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--on-blue) 25%, transparent);
+}
+.hero-3d-cue::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--on-blue);
+  animation: cue 2.2s var(--ease-in-out-quart) infinite;
+}
+@keyframes cue {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@media (width < 64rem) and (orientation: portrait) {
+  .hero-3d-veil {
+    background:
+      linear-gradient(180deg, transparent 84%, var(--night) 100%),
+      linear-gradient(180deg, oklch(0.15 0.05 266 / 0.7) 52%, transparent 70%);
+  }
+  .hero-3d-text {
+    justify-content: flex-start;
+    gap: 1.5rem;
+    padding-block: 6rem 21rem;
+  }
+}
+
+/* ---------- Home: the laboratory builds itself ---------- */
+
+.lab-build {
+  position: relative;
+  height: 560svh;
+  color: var(--on-blue);
+  background: linear-gradient(180deg, var(--night) 0%, var(--deep) 18%, var(--blue) 100%);
+}
+.lab-build-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+}
+.lab-build-view {
+  position: absolute;
+  inset: 3.5rem 0 10rem 20%;
+}
+.lab-build-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding-block: 6.5rem 5.25rem;
+  pointer-events: none;
+}
+.lab-build-text > * {
+  pointer-events: auto;
+}
+.lab-build-now {
+  width: fit-content;
+  max-width: 21rem;
+}
+.lab-build-number {
+  display: block;
+  height: 0.9em;
+  overflow: hidden;
+  font-size: clamp(6rem, 17vw, 15rem);
+  margin-bottom: 0.14em;
+}
+.lab-build-roll {
+  display: block;
+  transition: transform 0.9s var(--ease-out-expo);
+}
+.lab-build-roll > span {
+  display: block;
+  height: 0.9em;
+}
+.lab-build-line {
+  display: block;
+  animation: line-in 0.7s var(--ease-out-expo);
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+.lab-build-stages {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.lab-build-stage {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 1rem 0.25rem 0.5rem 0;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.lab-build-stage::before,
+.lab-build-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--on-blue) 32%, transparent);
+}
+.lab-build-stage::after {
+  background: var(--on-blue);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s var(--ease-out-expo);
+}
+.lab-build-stage.done::after {
+  transform: scaleX(1);
+}
+.lab-build-stage:hover::before {
+  background: color-mix(in oklab, var(--on-blue) 70%, transparent);
+}
+.lab-build-stage[aria-pressed="true"] {
+  font-weight: 600;
+}
+.lab-build-stage:focus-visible {
+  outline: 2px solid var(--on-blue);
+  outline-offset: 4px;
+}
+.lab-room {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--blue-deep) 88%, transparent);
+  color: var(--on-blue);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+@media (width < 64rem) {
+  .lab-build-view {
+    inset: 14.5rem 0 11.5rem;
+  }
+  .lab-build-text {
+    padding-block: 4.75rem 5rem;
+  }
+  .lab-build-now {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1rem;
+    max-width: none;
+  }
+  .lab-build-number {
+    font-size: 6.5rem;
+  }
+  .lab-build-stages {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem 0.5rem;
+  }
+  .lab-build-stage {
+    flex-direction: column;
+    gap: 0.1rem;
+    padding-top: 0.6rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .lab-room {
+    font-size: 0.625rem;
+    padding: 0.15rem 0.3rem;
+  }
+}
+
+/* ---------- Cards that lean ---------- */
+
+.tilt {
+  perspective: 70rem;
+}
+.tilt-body {
+  position: relative;
+  height: 100%;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.7s var(--ease-out-expo);
+}
+.tilt:hover .tilt-body {
+  transition-duration: 0.2s;
+}
+.tilt-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    22rem circle at var(--lx, 50%) var(--ly, 50%),
+    color-mix(in oklab, white 20%, transparent),
+    transparent 70%
+  );
+  transition: opacity 0.5s;
+}
+.tilt:hover .tilt-light {
+  opacity: 1;
+}
+
+/* ---------- Home: four doors ---------- */
+
+.doors {
+  display: grid;
+  gap: 0.75rem;
+}
+.door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 34rem;
+  padding: 1.5rem;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.footage,
+.footage > :is(img, video) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.footage {
+  overflow: hidden;
+  border-radius: inherit;
+}
+.footage > :is(img, video) {
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+/* the first picture of a film waits in front of the last one; without motion the last one shows */
+html[data-still] .footage-opening {
+  display: none;
+}
+.footage > video {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.footage > video[data-on="true"] {
+  opacity: 1;
+}
+/* the picture follows the pointer a little, and the text stands on a calm ground */
+.door-film > :is(img, video) {
+  transform-origin: 50% 20%;
+  transform: scale(1.05)
+    translate(calc((50% - var(--lx, 50%)) * 0.035), calc((50% - var(--ly, 50%)) * 0.035));
+  transition:
+    opacity 0.6s,
+    transform 1.2s var(--ease-out-expo);
+}
+.door-film::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    var(--ground) 12%,
+    color-mix(in oklab, var(--ground) 88%, transparent) 30%,
+    color-mix(in oklab, var(--ground) 45%, transparent) 46%,
+    transparent 64%
+  );
+}
+.door-text {
+  position: relative;
+  display: block;
+  margin-top: auto;
+}
+.door-blue {
+  --ground: var(--blue-deep);
+}
+.door-ink {
+  --ground: oklch(0.17 0.075 268);
+}
+.door-pale {
+  --ground: oklch(0.88 0.045 268);
+}
+.door-night {
+  --ground: oklch(0.17 0.05 268);
+}
+.door {
+  background: var(--ground);
+}
+@media (width >= 48rem) {
+  .doors {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .doors > li {
+    grid-column: span 7;
+  }
+  .doors > li:nth-child(4n + 2),
+  .doors > li:nth-child(4n + 3) {
+    grid-column: span 5;
+  }
+  .door {
+    min-height: clamp(34rem, 46vw, 42rem);
+    padding: 2rem;
+  }
+}
+
+/* ---------- Test menu: one vial for each test ---------- */
+
+.tests-desk {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #080b15;
+}
+.tests-search {
+  position: relative;
+  align-content: end;
+  padding: 1.25rem;
+}
+.tests-plate {
+  position: relative;
+  height: 26rem;
+}
+.tests-plate :is(picture, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the picture melts into the panel around it */
+.tests-plate > .scene {
+  mask-image: linear-gradient(to bottom, #000 82%, transparent);
+}
+@media (width >= 64rem) {
+  .tests-plate > .scene {
+    mask-image: linear-gradient(to right, transparent, #000 14%);
+  }
+}
+.tests-plate.over {
+  cursor: pointer;
+}
+.tests-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 16rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 4px;
+  background: var(--on-blue);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.tests-tag[data-on="true"] {
+  opacity: 1;
+}
+@media (width >= 64rem) {
+  .tests-desk {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .tests-search {
+    order: -1;
+    padding: 2rem;
+  }
+  .tests-plate {
+    height: 34rem;
+  }
+}
+@media (width < 64rem) and (width >= 40rem) {
+  .tests-plate {
+    height: 30rem;
+  }
+}
+
+/* ---------- Stage finder: eight genes on a strand ---------- */
+
+.stage-strand {
+  position: relative;
+  height: clamp(13.5rem, 27vw, 33rem);
+  margin-bottom: 3.5rem;
+}
+/* the photograph melts into the blue of the section */
+.stage-strand > .scene {
+  mask-image: linear-gradient(transparent, #000 11%, #000 86%, transparent);
+}
+.stage-strand-name {
+  position: absolute;
+  bottom: 6%;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  transform: translateX(-50%);
+  font-size: 0.8125rem;
+  transition: opacity 0.5s;
+}
+.stage-strand-name b {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--on-blue-line);
+  border-radius: 50%;
+  font-weight: 500;
+  transition: all 0.5s;
+}
+.stage-strand-name[data-mark="y"] b {
+  border-color: var(--on-blue);
+  background: var(--on-blue);
+  color: var(--blue);
+}
+.stage-strand-name[data-mark="m"] b {
+  border: 2px dashed var(--on-blue);
+}
+@media (width < 64rem) {
+  .stage-strand-name span {
+    display: none;
+  }
+  .stage-strand-name b {
+    width: 1.4rem;
+    height: 1.4rem;
+    font-size: 0.6875rem;
+  }
+}
+
+.cover-scene {
+  height: 17rem;
+  background: var(--night);
+}
+.cover-scene .footage > :is(img, video) {
+  object-position: 50% 50%;
+}
+.scene-fallback > img,
+.scene-fallback > picture > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Pause button ---------- */
+
+.motion-switch {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+@media (width >= 64rem) {
+  .motion-switch {
+    left: 0.3rem;
+    bottom: 0.3rem;
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+}
+.motion-switch:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.motion-switch:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* ---------- Standing still ---------- */
+
+html[data-still] .lab-build {
+  height: auto;
+}
+html[data-still] .lab-build-pin {
+  position: relative;
+}
+html[data-still] :is(.hero-3d-cue::after, .lab-build-line, .marquee-track, .moves) {
+  animation: none;
+}
+html[data-still] :is(.lab-build-roll, .tilt-body, .door-film > *) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .footage-opening {
+    display: none;
+  }
+  .lab-build {
+    height: auto;
+  }
+  .lab-build-pin {
+    position: relative;
+  }
+  .hero-3d-cue::after,
+  .lab-build-line,
+  .moves {
+    animation: none;
+  }
+}
+
+/* ---------- Services: the laboratory beside the stages ---------- */
+
+.service-stages {
+  display: grid;
+  gap: 2rem;
+}
+.service-lab {
+  position: sticky;
+  top: 4.25rem;
+  z-index: 5;
+  height: 12.5rem;
+  overflow: hidden;
+  border-radius: 6px;
+  color: var(--on-blue);
+  background: linear-gradient(165deg, oklch(0.57 0.24 265), var(--blue-deep));
+}
+.service-lab-number {
+  position: absolute;
+  left: 1.25rem;
+  top: 1.25rem;
+  font-size: 3rem;
+}
+.service-stage {
+  scroll-margin-top: 18rem;
+  border-bottom: 1px solid var(--rule);
+  transition: opacity 0.6s;
+}
+@media (width >= 64rem) {
+  .service-stages {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 4rem;
+    align-items: start;
+  }
+  .service-lab {
+    order: 1;
+    top: 5.5rem;
+    height: calc(100svh - 7rem);
+    max-height: 48rem;
+  }
+  .service-lab-number {
+    left: 2rem;
+    top: 2rem;
+    font-size: 8rem;
+  }
+  .service-stage {
+    scroll-margin-top: 6rem;
+  }
+}
+
+/* ---------- Contact ---------- */
+
+.contact-desk {
+  display: grid;
+  gap: 3.5rem;
+}
+.contact-call {
+  position: relative;
+  overflow: hidden;
+  min-height: 44rem;
+  padding: 2rem 1.5rem;
+  border-radius: 6px;
+  color: var(--on-blue);
+  background: linear-gradient(170deg, var(--blue), var(--blue-deep) 60%, var(--night));
+}
+.contact-ways > * {
+  width: fit-content;
+  padding: 0.35rem 0.6rem;
+  margin-left: -0.6rem;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--blue-deep) 94%, transparent);
+}
+@media (width >= 64rem) {
+  .contact-desk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5rem;
+  }
+  .contact-call {
+    min-height: max(calc(100svh - 7.5rem), 46rem);
+    padding: 3rem;
+  }
+}
+
+/* ---------- HHF: the open door ---------- */
+
+.hhf-hero {
+  position: relative;
+  display: flex;
+  min-height: max(100svh, 42rem);
+  overflow: hidden;
+  color: var(--on-blue);
+  background: var(--ink);
+}
+.hhf-film > :is(img, video) {
+  object-position: 100% 60%;
+}
+@media (width >= 40rem) {
+  .hhf-film-tall {
+    display: none;
+  }
+}
+.hhf-hero-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--ink) 30%, transparent 62%);
+  opacity: 0.9;
+}
+.hhf-hero-text {
+  position: relative;
+  align-self: center;
+  padding-block: 7rem 4rem;
+}
+.leaflet {
+  perspective: 50rem;
+}
+.leaflet .tilt-body {
+  border: 1px solid var(--rule);
+  box-shadow: 0 1.5rem 2.5rem -1.5rem color-mix(in oklab, var(--ink) 38%, transparent);
+}
+/* narrower: the text stands on the dark wall above the door */
+@media (width < 64rem) {
+  .hhf-hero-veil {
+    display: none;
+  }
+  .hhf-film {
+    top: auto;
+    height: 58vw;
+    mask-image: linear-gradient(transparent, #000 22%);
+  }
+  .hhf-film > :is(img, video) {
+    object-position: 50% 0;
+  }
+  .hhf-hero-text {
+    align-self: flex-start;
+    padding-block: 6.5rem 54vw;
+  }
+}
+@media (width < 40rem) {
+  .hhf-film-wide {
+    display: none;
+  }
+  .hhf-film {
+    height: 124vw;
+  }
+  .hhf-hero-text {
+    padding-bottom: 106vw;
+  }
+}
+
+/* ---------- AKA-Imprint: the book in space ---------- */
+
+.imprint-hero {
+  position: relative;
+  overflow: hidden;
+  color: var(--on-blue);
+  background:
+    radial-gradient(50% 60% at 76% 45%, oklch(0.56 0.25 265), transparent 75%),
+    linear-gradient(180deg, var(--blue-deep), var(--night));
+}
+.imprint-hero-text {
+  position: relative;
+  display: grid;
+  gap: 4rem;
+  align-items: center;
+  min-height: max(100svh, 42rem);
+  padding-block: 7rem 4rem;
+}
+@media (width >= 64rem) {
+  .imprint-hero-text {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.book3d-stand {
+  width: 100%;
+  max-width: 21rem;
+  justify-self: center;
+  perspective: 80rem;
+}
+.book3d {
+  --thick: 3rem;
+  position: relative;
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(6deg + var(--bx, 0deg))) rotateY(calc(-30deg + var(--by, 0deg)));
+  transition: transform 0.5s var(--ease-out-expo);
+}
+.book3d.moves {
+  animation: book-float 7s ease-in-out infinite;
+}
+@keyframes book-float {
+  50% {
+    translate: 0 -0.9rem;
+  }
+}
+.book3d > * {
+  position: absolute;
+  inset: 0;
+}
+.book3d-cover {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem;
+  color: var(--on-blue);
+  background: linear-gradient(115deg, oklch(0.27 0.07 264), var(--ink) 60%);
+  border-radius: 0 4px 4px 0;
+  transform-origin: left;
+  transform: translateZ(calc(var(--thick) / 2)) rotateY(-9deg);
+  transition: transform 1.2s var(--ease-out-expo);
+}
+.book3d-stand:hover .book3d-cover {
+  transform: translateZ(calc(var(--thick) / 2)) rotateY(-34deg);
+}
+.book3d-back {
+  background: var(--ink);
+  border-radius: 0 4px 4px 0;
+  transform: translateZ(calc(var(--thick) / -2));
+  box-shadow: 0 3rem 4rem -1rem color-mix(in oklab, var(--ink) 80%, transparent);
+}
+.book3d-spine {
+  right: auto !important;
+  width: var(--thick);
+  background: var(--blue);
+  transform: translateX(-50%) rotateY(-90deg);
+}
+/* the edge of the pages */
+.book3d-block {
+  left: auto !important;
+  right: 0.4rem !important;
+  top: 0.4rem !important;
+  bottom: 0.4rem !important;
+  width: var(--thick);
+  background: repeating-linear-gradient(90deg, #fff 0 2px, #cfd8f2 2px 3px);
+  transform: translateX(50%) rotateY(90deg);
+}
+.book3d-page {
+  inset: 0.4rem 0.4rem 0.4rem 0 !important;
+  background: linear-gradient(90deg, #c9d3f0, #fff 14%);
+  border-radius: 0 3px 3px 0;
+  transform-origin: left;
+  transform: translateZ(calc(var(--thick) / 2 - 1px - var(--n) * 2px))
+    rotateY(calc(-1.2deg * (4 - var(--n))));
+  transition: transform 1.2s var(--ease-out-expo);
+}
+.book3d-stand:hover .book3d-page {
+  transform: translateZ(calc(var(--thick) / 2 - 1px - var(--n) * 2px))
+    rotateY(calc(-5.5deg * (4 - var(--n))));
+}
+.book3d-band {
+  animation: band 4.4s ease-in-out infinite;
+}
+@keyframes band {
+  0%,
+  14%,
+  100% {
+    filter: none;
+  }
+  7% {
+    filter: brightness(1.5) saturate(1.3);
+  }
+}
+
+.book-parts {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.book-parts-scene {
+  min-height: 17rem;
+  border-radius: 6px;
+  background: linear-gradient(165deg, oklch(0.57 0.24 265), var(--blue-deep));
+}
+.book-parts ol {
+  border-top: 1px solid var(--rule);
+}
+.book-parts li {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.72rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  transition:
+    background 0.3s,
+    padding 0.5s var(--ease-out-expo);
+}
+.book-parts li[data-now] {
+  padding-left: 1.4rem;
+  background: var(--blue-soft);
+}
+@media (width >= 40rem) {
+  .book-parts {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.course-sheet {
+  animation: sheet-in 0.8s var(--ease-out-expo);
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(2.5rem);
+  }
+}
+.course-track {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 2rem;
+}
+.course-track span {
+  flex: 1;
+  height: 1.5rem;
+  border-radius: 99px;
+  background: var(--mist-deep);
+}
+.course-track span[data-now] {
+  background: var(--blue);
+  animation: module-in 0.7s var(--ease-out-expo) backwards;
+}
+@keyframes module-in {
+  from {
+    transform: scaleY(0.2);
+    background: var(--mist-deep);
+  }
+}
+.birol-panel {
+  background: radial-gradient(90% 80% at 80% 10%, var(--deep), var(--ink) 75%);
+}
+
+html[data-still] :is(.course-sheet, .course-track span) {
+  animation: none;
+}
+html[data-still] :is(.book3d, .book3d-cover, .book3d-page) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .course-sheet,
+  .course-track span[data-now] {
+    animation: none;
+  }
+}
+
+/* ---------- AKA-BIO ---------- */
+
+.aka .aka-map.is-3d {
+  overflow: hidden;
+  border-radius: 6px;
+  background: radial-gradient(70% 90% at 50% 40%, var(--blue-deep), var(--night));
+}
+.aka .aka-map.is-3d > canvas {
+  opacity: 0;
+}
+.aka .aka-hero.is-3d .aka-sum {
+  margin-inline: -1rem;
+  padding: 1.4rem 1rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--night) 80%, transparent);
+}
+.aka .aka-map.is-3d .aka-pins {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.aka .aka-map.is-3d .aka-pins span {
+  left: 0;
+  top: 0;
+  color: var(--on-blue);
+  background: color-mix(in oklab, var(--night) 72%, transparent);
+}
+.aka .aka-map.is-3d .aka-pins span.on {
+  color: var(--ink);
+  background: var(--on-blue);
+}
+.aka .aka-rise {
+  opacity: 0;
+  translate: 0 3rem;
+}
+.aka .aka-risen {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.9s var(--ease-out-expo),
+    translate 1.1s var(--ease-out-expo);
+}

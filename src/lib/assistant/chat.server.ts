@@ -20,7 +20,7 @@ function describeError(error: unknown) {
   console.error("Assistant error", status, error);
   if (status === 429) return "The assistant is busy right now. Please try again in a minute.";
   if (status === 402 || status === 403)
-    return "The assistant is unavailable at the moment. Please email us or book a free scoping call instead.";
+    return "The assistant is unavailable at the moment. Please email us or book a free discovery call instead.";
   return "Something went wrong while answering. Please try again, or email us directly.";
 }
 

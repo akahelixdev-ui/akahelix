@@ -12,10 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as Admin_panelRouteImport } from './routes/admin_panel'
+import { Route as AkaBioRouteImport } from './routes/aka-bio'
+import { Route as AkaImprintRouteImport } from './routes/aka-imprint'
 import { Route as ApproachRouteImport } from './routes/approach'
 import { Route as BookRouteImport } from './routes/book'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FounderRouteImport } from './routes/founder'
+import { Route as HhfRouteImport } from './routes/hhf'
 import { Route as LeadershipRouteImport } from './routes/leadership'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ServicesRouteImport } from './routes/services'
@@ -57,6 +60,16 @@ const Admin_panelRoute = Admin_panelRouteImport.update({
   path: '/admin_panel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AkaBioRoute = AkaBioRouteImport.update({
+  id: '/aka-bio',
+  path: '/aka-bio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AkaImprintRoute = AkaImprintRouteImport.update({
+  id: '/aka-imprint',
+  path: '/aka-imprint',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApproachRoute = ApproachRouteImport.update({
   id: '/approach',
   path: '/approach',
@@ -75,6 +88,11 @@ const ContactRoute = ContactRouteImport.update({
 const FounderRoute = FounderRouteImport.update({
   id: '/founder',
   path: '/founder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HhfRoute = HhfRouteImport.update({
+  id: '/hhf',
+  path: '/hhf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeadershipRoute = LeadershipRouteImport.update({
@@ -209,10 +227,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/admin_panel': typeof Admin_panelRoute
+  '/aka-bio': typeof AkaBioRoute
+  '/aka-imprint': typeof AkaImprintRoute
   '/approach': typeof ApproachRoute
   '/book': typeof BookRoute
   '/contact': typeof ContactRoute
   '/founder': typeof FounderRoute
+  '/hhf': typeof HhfRoute
   '/leadership': typeof LeadershipRoute
   '/login': typeof LoginRoute
   '/services': typeof ServicesRouteWithChildren
@@ -243,10 +264,13 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/admin_panel': typeof Admin_panelRoute
+  '/aka-bio': typeof AkaBioRoute
+  '/aka-imprint': typeof AkaImprintRoute
   '/approach': typeof ApproachRoute
   '/book': typeof BookRoute
   '/contact': typeof ContactRoute
   '/founder': typeof FounderRoute
+  '/hhf': typeof HhfRoute
   '/leadership': typeof LeadershipRoute
   '/login': typeof LoginRoute
   '/sign-in': typeof SignInRoute
@@ -277,10 +301,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/admin_panel': typeof Admin_panelRoute
+  '/aka-bio': typeof AkaBioRoute
+  '/aka-imprint': typeof AkaImprintRoute
   '/approach': typeof ApproachRoute
   '/book': typeof BookRoute
   '/contact': typeof ContactRoute
   '/founder': typeof FounderRoute
+  '/hhf': typeof HhfRoute
   '/leadership': typeof LeadershipRoute
   '/login': typeof LoginRoute
   '/services': typeof ServicesRouteWithChildren
@@ -313,10 +340,13 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin_panel'
+    | '/aka-bio'
+    | '/aka-imprint'
     | '/approach'
     | '/book'
     | '/contact'
     | '/founder'
+    | '/hhf'
     | '/leadership'
     | '/login'
     | '/services'
@@ -347,10 +377,13 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin_panel'
+    | '/aka-bio'
+    | '/aka-imprint'
     | '/approach'
     | '/book'
     | '/contact'
     | '/founder'
+    | '/hhf'
     | '/leadership'
     | '/login'
     | '/sign-in'
@@ -380,10 +413,13 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin_panel'
+    | '/aka-bio'
+    | '/aka-imprint'
     | '/approach'
     | '/book'
     | '/contact'
     | '/founder'
+    | '/hhf'
     | '/leadership'
     | '/login'
     | '/services'
@@ -415,10 +451,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   Admin_panelRoute: typeof Admin_panelRoute
+  AkaBioRoute: typeof AkaBioRoute
+  AkaImprintRoute: typeof AkaImprintRoute
   ApproachRoute: typeof ApproachRoute
   BookRoute: typeof BookRoute
   ContactRoute: typeof ContactRoute
   FounderRoute: typeof FounderRoute
+  HhfRoute: typeof HhfRoute
   LeadershipRoute: typeof LeadershipRoute
   LoginRoute: typeof LoginRoute
   ServicesRoute: typeof ServicesRouteWithChildren
@@ -467,6 +506,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Admin_panelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/aka-bio': {
+      id: '/aka-bio'
+      path: '/aka-bio'
+      fullPath: '/aka-bio'
+      preLoaderRoute: typeof AkaBioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/aka-imprint': {
+      id: '/aka-imprint'
+      path: '/aka-imprint'
+      fullPath: '/aka-imprint'
+      preLoaderRoute: typeof AkaImprintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/approach': {
       id: '/approach'
       path: '/approach'
@@ -493,6 +546,13 @@ declare module '@tanstack/react-router' {
       path: '/founder'
       fullPath: '/founder'
       preLoaderRoute: typeof FounderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hhf': {
+      id: '/hhf'
+      path: '/hhf'
+      fullPath: '/hhf'
+      preLoaderRoute: typeof HhfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/leadership': {
@@ -691,10 +751,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   Admin_panelRoute: Admin_panelRoute,
+  AkaBioRoute: AkaBioRoute,
+  AkaImprintRoute: AkaImprintRoute,
   ApproachRoute: ApproachRoute,
   BookRoute: BookRoute,
   ContactRoute: ContactRoute,
   FounderRoute: FounderRoute,
+  HhfRoute: HhfRoute,
   LeadershipRoute: LeadershipRoute,
   LoginRoute: LoginRoute,
   ServicesRoute: ServicesRouteWithChildren,
@@ -722,13 +785,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

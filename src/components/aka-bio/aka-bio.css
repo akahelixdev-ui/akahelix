@@ -1,0 +1,3331 @@
+/* AKAHELIX founder page: career sections. One stylesheet for all nine blocks.
+   Everything is scoped under .akx-ch, so it cannot change the rest of the site. */
+.akx-ch {
+  --muted: #566082;
+  --accent: var(--blue);
+  --tint: #e6ecff;
+  --line: #d5dcf2;
+  --display: var(--font-display);
+  --body: var(--font-sans);
+  font: 17px/1.55 var(--body);
+  color: var(--ink);
+  background: #f5f7fc;
+  padding: 44px 16px;
+}
+.akx-ch * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.akx-ch .akx-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  gap: 22px;
+}
+.akx-ch p,
+.akx-ch figure {
+  margin: 0;
+}
+/* justified text, everywhere except headings, labels and picture tags */
+.akx-ch p,
+.akx-ch td,
+.akx-ch figcaption {
+  text-wrap: pretty;
+}
+.akx-ch h2 {
+  font: 800 clamp(26px, 3.4vw, 36px)/1.1 var(--display);
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+.akx-ch a {
+  color: var(--accent);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.akx-ch a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+/* section head: institute logo beside place, years and title */
+.akx-ch .akx-head {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+  align-items: center;
+  padding-top: 28px;
+  border-top: 3px solid var(--accent);
+}
+.akx-ch .akx-head-plain {
+  grid-template-columns: 1fr;
+}
+.akx-ch .akx-place {
+  margin: 0 0 6px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+}
+.akx-ch .akx-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 18px;
+  height: 150px;
+}
+.akx-ch .akx-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.akx-ch .akx-logo.akx-two {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+.akx-ch .akx-logo.akx-two img {
+  width: 178px;
+  max-width: 88%;
+  height: auto;
+  max-height: 46%;
+  flex: none;
+}
+.akx-ch .akx-path .akx-logo.akx-two {
+  align-items: flex-start;
+  gap: 8px;
+}
+.akx-ch .akx-path .akx-logo.akx-two img {
+  width: 120px;
+}
+.akx-ch .akx-logo span {
+  font: 700 19px/1.25 var(--display);
+  text-align: center;
+}
+/* tables */
+.akx-ch table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.akx-ch th,
+.akx-ch td {
+  padding: 12px 16px;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+.akx-ch tr:first-child > * {
+  border-top: 0;
+}
+.akx-ch tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+.akx-ch .akx-facts th {
+  width: 212px;
+}
+.akx-ch .akx-facts .akx-gave > * {
+  background: var(--tint);
+}
+.akx-ch .akx-path:not(.akx-papers) > tbody > tr > th {
+  width: 22%;
+}
+.akx-ch .akx-path:not(.akx-roles):not(.akx-papers) td {
+  width: 27%;
+}
+.akx-ch .akx-path:not(.akx-roles):not(.akx-papers) td:last-child {
+  width: 24%;
+}
+
+.akx-ch .akx-path thead th {
+  background: var(--ink);
+  color: #fff;
+  text-align: left;
+  font: 700 16px/1.3 var(--display);
+}
+.akx-ch .akx-path tbody tr:first-child > * {
+  border-top: 0;
+}
+.akx-ch .akx-path .akx-logo {
+  height: 92px;
+  padding: 4px 0;
+  border: 0;
+  margin-bottom: 6px;
+  justify-content: flex-start;
+}
+.akx-ch .akx-path .akx-logo img {
+  object-position: left center;
+}
+.akx-ch .akx-path .akx-logo span {
+  text-align: left;
+  font-size: 17px;
+}
+.akx-ch .akx-path th small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.akx-ch .akx-roles th[scope="row"] {
+  width: 230px;
+}
+/* citation panel */
+.akx-ch .akx-cite {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: #fff;
+}
+.akx-ch .akx-num {
+  text-align: left;
+  font-weight: 600;
+}
+.akx-ch .akx-num b {
+  display: block;
+  font: 800 30px/1.15 var(--display);
+  color: var(--accent);
+  font-variant-numeric: proportional-nums;
+}
+.akx-ch .akx-num small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.akx-ch .akx-cite details {
+  grid-column: 1/-1;
+}
+.akx-ch summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 4px 0;
+}
+.akx-ch summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.akx-ch .akx-papers {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+}
+.akx-ch .akx-papers td {
+  text-align: left;
+  width: 150px;
+  font-variant-numeric: tabular-nums;
+}
+.akx-ch .akx-cite-none {
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.akx-ch ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.akx-ch [hidden] {
+  display: none !important;
+}
+/* story, why-it-matters box, pictures, credits */
+.akx-ch .akx-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.akx-ch .akx-why {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: var(--tint);
+  border-radius: 8px;
+}
+.akx-ch .akx-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.akx-ch .akx-cards-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.akx-ch .akx-cards p {
+  padding: 12px 14px;
+  background: #fff;
+  border-radius: 8px;
+  font-size: 16px;
+}
+.akx-ch .akx-cards p > b:first-child {
+  display: block;
+  margin-bottom: 4px;
+  font: 700 18px/1.3 var(--display);
+  color: var(--accent);
+  text-align: left;
+  hyphens: manual;
+}
+.akx-ch .akx-pics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px 20px;
+}
+.akx-ch .akx-pics svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font: 600 16px var(--body);
+  fill: var(--ink);
+}
+@media (min-width: 761px) {
+  .akx-ch .akx-pics-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.akx-ch .akx-img {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+  background: #fff;
+}
+.akx-ch .akx-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.akx-ch .akx-img em {
+  position: absolute;
+  bottom: 10px;
+  font: 600 14px/1 var(--body);
+  background: rgba(255, 255, 255, 0.94);
+  padding: 6px 9px;
+  border-radius: 4px;
+}
+.akx-ch .akx-img em:nth-of-type(1) {
+  left: 10px;
+}
+.akx-ch .akx-img em:nth-of-type(2) {
+  right: 10px;
+}
+.akx-ch figcaption {
+  margin-top: 8px;
+  font-size: 16px;
+}
+.akx-ch .akx-credit {
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-width: 860px) {
+  .akx-ch .akx-cards-3 {
+    grid-template-columns: 1fr;
+  }
+  .akx-ch .akx-head {
+    grid-template-columns: 220px 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .akx-ch .akx-head,
+  .akx-ch .akx-two,
+  .akx-ch .akx-cards,
+  .akx-ch .akx-pics {
+    grid-template-columns: 1fr;
+  }
+  .akx-ch .akx-logo {
+    max-width: 280px;
+  }
+  .akx-ch table,
+  .akx-ch tbody,
+  .akx-ch tr,
+  .akx-ch th,
+  .akx-ch td {
+    display: block;
+    width: auto;
+  }
+  .akx-ch .akx-facts th,
+  .akx-ch .akx-path > tbody > tr > th,
+  .akx-ch .akx-path:not(.akx-roles):not(.akx-papers) td,
+  .akx-ch .akx-path:not(.akx-roles):not(.akx-papers) td:last-child,
+  .akx-ch .akx-roles th[scope="row"],
+  .akx-ch .akx-papers td {
+    width: auto;
+  }
+  .akx-ch thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .akx-ch tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .akx-ch th,
+  .akx-ch td {
+    border-top: 0;
+    padding: 12px 16px 0;
+  }
+  .akx-ch tr > :last-child {
+    padding-bottom: 14px;
+  }
+  .akx-ch .akx-facts td {
+    padding-top: 2px;
+  }
+  .akx-ch td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 15px;
+  }
+}
+@media print {
+  .akx-ch {
+    background: #fff;
+    padding: 16px 0;
+  }
+  .akx-ch figure,
+  .akx-ch tr {
+    break-inside: avoid;
+  }
+}
+
+/* first finding, drawn: shared by the KU Leuven and MD Anderson pages. Everything else on them uses the common page styles. */
+.akx-ch .kx-key {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px 18px;
+  display: grid;
+  gap: 16px;
+}
+.akx-ch .kx-key p {
+  text-align: left;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+.akx-ch .kx-key h3 {
+  font: 800 23px/1.25 var(--display);
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+.akx-ch .kx-eq {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1.25fr;
+  gap: 14px;
+  align-items: stretch;
+}
+.akx-ch .kx-eq > div {
+  background: var(--tint);
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  line-height: 1.4;
+}
+.akx-ch .kx-eq .kx-b {
+  background: #fdeee6;
+}
+.akx-ch .kx-eq .kx-c {
+  background: #c2410c;
+  color: #fff;
+}
+.akx-ch .kx-eq svg {
+  width: 40px;
+  flex: none;
+}
+.akx-ch .kx-eq b {
+  display: block;
+  font: 700 19px/1.3 var(--display);
+  color: var(--accent);
+}
+.akx-ch .kx-eq .kx-b b {
+  color: #b03a0b;
+}
+.akx-ch .kx-eq .kx-c b {
+  color: #fff;
+}
+.akx-ch .kx-eq > span {
+  align-self: center;
+  font: 800 28px/1 var(--display);
+}
+.akx-ch .kx-sweat {
+  display: grid;
+  grid-template-columns: 1fr 2.4fr;
+  gap: 12px 28px;
+  align-items: center;
+  line-height: 1.4;
+}
+.akx-ch .kx-sweat h4 {
+  font: 700 18px/1.3 var(--display);
+  margin: 0 0 3px;
+}
+.akx-ch .kx-scale {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 3fr 3fr 6fr;
+  gap: 3px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.akx-ch .kx-scale li {
+  padding: 10px 12px;
+  background: var(--tint);
+  line-height: 1.35;
+}
+.akx-ch .kx-scale b {
+  display: block;
+  font: 700 18px/1.3 var(--display);
+  white-space: nowrap;
+}
+.akx-ch .kx-scale li:nth-child(2) {
+  background: #c9d3f3;
+}
+.akx-ch .kx-scale li:nth-child(3) {
+  background: var(--accent);
+  color: #fff;
+}
+.akx-ch .kx-scale a {
+  color: inherit;
+}
+.akx-ch .akx-why details p {
+  margin: 8px 0;
+  text-align: left;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+@media (max-width: 860px) {
+  .akx-ch .kx-eq {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .akx-ch .kx-eq > span {
+    justify-self: center;
+  }
+  .akx-ch .kx-eq > span:nth-of-type(2) {
+    transform: rotate(90deg);
+  }
+  .akx-ch .kx-sweat {
+    grid-template-columns: 1fr;
+  }
+  .akx-ch .kx-scale {
+    grid-template-columns: 1fr 1fr 1.2fr;
+  }
+  .akx-ch .kx-scale li {
+    padding: 9px 8px;
+  }
+  .akx-ch .kx-scale b {
+    font-size: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .akx-ch .kx-scale {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* the full record (record.py): set like a journal page */
+.akx-ch .v-rec {
+  display: grid;
+  gap: 26px;
+}
+.akx-ch .v-rec p,
+.akx-ch .v-rec dd,
+.akx-ch .v-rec td,
+.akx-ch .v-rec figcaption {
+  text-align: left;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+  margin: 0;
+}
+.akx-ch .v-rec td {
+  margin: 0;
+  text-align: left !important;
+}
+.akx-ch .r-abs {
+  font-size: 19px;
+  line-height: 1.5;
+  max-width: 50em;
+}
+.akx-ch .r-st {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.akx-ch .r-st article {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--ink);
+  padding: 18px 22px 14px;
+}
+.akx-ch .r-st h3 {
+  font: 700 20px/1.28 var(--display);
+  letter-spacing: -0.005em;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.akx-ch .v-rec dl {
+  margin: 0;
+}
+.akx-ch .v-rec dl > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.45;
+  font-size: 17px;
+}
+.akx-ch .v-rec dt {
+  font-weight: 600;
+}
+.akx-ch .r-st dl > .r-find dd {
+  font-weight: 600;
+}
+.akx-ch .r-fig {
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 20px 22px 18px;
+  margin: 0;
+}
+.akx-ch .r-pn {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 30px;
+}
+.akx-ch .r-pn > div > p {
+  font: 600 17px/1.3 var(--body);
+  margin-bottom: 10px;
+}
+.akx-ch .r-pn > div > p > b {
+  font: 800 20px/1 var(--display);
+  margin-right: 9px;
+}
+.akx-ch .r-pn svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--body);
+}
+.akx-ch .r-wide {
+  grid-column: 1/-1;
+}
+.akx-ch .r-loci {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 30px;
+}
+.akx-ch .r-fig > figcaption {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.akx-ch .r-ph {
+  position: relative;
+}
+.akx-ch .r-ph img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+}
+.akx-ch .r-fit img {
+  object-fit: contain;
+}
+.akx-ch .r-ph > div {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  padding-top: 5px;
+}
+.akx-ch .r-ph em {
+  font: 400 15px/1.3 var(--body);
+  color: var(--ink);
+}
+.akx-ch .r-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.akx-ch .r-duo img {
+  aspect-ratio: 3/4;
+}
+.akx-ch .r-arch {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.akx-ch .r-arch figure {
+  margin: 0;
+}
+.akx-ch .r-arch.r-a1 {
+  grid-template-columns: 1fr;
+}
+.akx-ch .r-arch img {
+  aspect-ratio: auto;
+  height: auto;
+  border: 1px solid var(--line);
+}
+.akx-ch .r-a2 img {
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  object-position: top;
+}
+.akx-ch .r-a3 img {
+  aspect-ratio: 4/3;
+  object-fit: cover;
+}
+.akx-ch .r-arch figcaption {
+  font-size: 16px;
+  padding-top: 7px;
+}
+.akx-ch .r-h {
+  font: 700 20px/1.3 var(--display);
+  margin: 0 0 8px;
+}
+.akx-ch .r-nx,
+.akx-ch .r-tb {
+  border-bottom: 1px solid var(--line);
+}
+.akx-ch .v-rec .r-nx > div {
+  grid-template-columns: 130px minmax(0, 1fr);
+}
+.akx-ch .v-rec .r-dt > div {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+.akx-ch .r-nx + p {
+  margin-top: -12px;
+}
+.akx-ch .v-rec > .r-h {
+  margin-bottom: -18px;
+}
+.akx-ch .r-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 34px;
+  align-items: start;
+}
+.akx-ch .r-two > div:only-child {
+  grid-column: 1/-1;
+}
+.akx-ch .v-rec .r-src {
+  font-size: 16px;
+  line-height: 1.5;
+  color: #4d587a;
+}
+.akx-ch .r-var p {
+  margin: 8px 0;
+}
+@media (max-width: 1000px) {
+  .akx-ch .r-pn {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .akx-ch .r-st,
+  .akx-ch .r-two {
+    grid-template-columns: 1fr;
+  }
+}
+.akx-ch .r-win {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  background: #ffd35c;
+  color: #1d2745;
+  font: 700 16px/1.25 var(--body);
+  border-radius: 3px;
+}
+.akx-ch .r-hon {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.akx-ch .r-hon li {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 4px solid #e0a800;
+  background: #fff;
+}
+.akx-ch .r-hon .r-cv {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.akx-ch .r-cv figure {
+  margin: 0;
+}
+.akx-ch .r-cv img {
+  display: block;
+  width: 150px;
+  height: auto;
+  box-shadow: 0 2px 10px rgba(29, 39, 69, 0.28);
+}
+.akx-ch .r-cv figcaption {
+  font-size: 13px;
+  line-height: 1.35;
+  padding-top: 8px;
+}
+@media (max-width: 420px) {
+  .akx-ch .r-hon .r-cv {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .akx-ch .r-cv img {
+    width: 120px;
+  }
+}
+.akx-ch .r-hon p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.akx-ch .r-hon .r-hk {
+  font-size: 15px;
+}
+.akx-ch .r-hon .r-ht {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 2px 0 8px;
+}
+@media (max-width: 640px) {
+  .akx-ch .r-hon {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .akx-ch .r-pn,
+  .akx-ch .r-arch {
+    grid-template-columns: 1fr;
+  }
+  .akx-ch .r-fig {
+    padding: 16px 14px;
+  }
+  .akx-ch .r-st article {
+    padding: 16px 14px 8px;
+  }
+  .akx-ch .v-rec .r-nx > div,
+  .akx-ch .v-rec .r-dt > div,
+  .akx-ch .v-rec dl > div {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+  .akx-ch .r-loci {
+    grid-template-columns: 1fr;
+  }
+}
+/* AKA-BIO. Everything is scoped under .aka, so it cannot change the rest of the site. */
+.aka {
+  --mut: #566082;
+  --acc: var(--blue);
+  --tint: #e6ecff;
+  --line: #d5dcf2;
+  --paper: #f5f7fc;
+  --b1: #e9ecf5;
+  --b2: #a9b3d0;
+  --b3: #29304f;
+  --display: var(--font-display);
+  --text: var(--font-sans);
+  font: 18px/1.55 var(--text);
+  color: var(--ink);
+  background: var(--paper);
+}
+.aka * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.aka p,
+.aka ul,
+.aka ol,
+.aka dl,
+.aka dd,
+.aka figure {
+  margin: 0;
+  padding: 0;
+}
+.aka ul,
+.aka ol {
+  list-style: none;
+}
+.aka .aka-w {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.aka h1,
+.aka h2,
+.aka h3,
+.aka h4 {
+  margin: 0;
+  font-family: var(--display);
+  text-wrap: balance;
+}
+.aka h2 {
+  font-weight: 800;
+  font-size: clamp(28px, 3.6vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  margin-bottom: 20px;
+}
+.aka h3 {
+  font-weight: 800;
+  font-size: clamp(23px, 2.5vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.aka h4 {
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+.aka a {
+  color: var(--acc);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.aka a:focus-visible,
+.aka button:focus-visible,
+.aka summary:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.aka .aka-sec {
+  padding: 72px 0;
+}
+.aka .aka-sec,
+.aka article {
+  scroll-margin-top: 16px;
+}
+.aka .aka-lead {
+  max-width: 46em;
+  margin-bottom: 28px;
+  font-size: 20px;
+  line-height: 1.5;
+}
+.aka .aka-note {
+  font-size: 15.5px;
+  color: var(--mut);
+  max-width: 48em;
+}
+.aka [hidden] {
+  display: none !important;
+}
+/* opening: see "the first screen" below */
+.aka .aka-brand {
+  font: 700 18px/1 var(--display);
+  color: #b9c6ff;
+  margin-bottom: 64px;
+}
+.aka h1 {
+  font-weight: 800;
+  font-size: clamp(46px, 10.2vw, 136px);
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  margin-left: -0.04em;
+}
+.aka .aka-say {
+  font: 500 clamp(21px, 2.5vw, 30px)/1.32 var(--display);
+  max-width: 31em;
+  margin-top: 32px;
+  text-wrap: pretty;
+}
+.aka .aka-who {
+  color: #c3cbe4;
+  margin-top: 16px;
+}
+.aka nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 28px 0 44px;
+}
+.aka nav a {
+  color: #fff;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.aka .aka-sum {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 18px 40px;
+  border-top: 1px solid #3a4572;
+  padding-top: 22px;
+}
+.aka .aka-sum div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  max-width: 210px;
+}
+.aka .aka-sum dd {
+  font: 800 38px/1.1 var(--display);
+  letter-spacing: -0.02em;
+}
+.aka .aka-sum dt {
+  color: #c3cbe4;
+  line-height: 1.35;
+}
+.aka .aka-sum p {
+  grid-column: 1/-1;
+  font-size: 15.5px;
+  color: #aab4d6;
+}
+/* two chromosomes */
+.aka .aka-pairs .aka-w {
+  display: grid;
+  grid-template-columns: minmax(300px, 390px) 1fr;
+  gap: 48px;
+  align-items: start;
+}
+.aka .aka-cross > p {
+  margin-bottom: 16px;
+}
+.aka .aka-cross {
+  position: sticky;
+  top: 20px;
+}
+.aka .aka-cross button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-left: 3px solid var(--line);
+  padding: 7px 0 7px 14px;
+  cursor: pointer;
+}
+.aka .aka-cross button b {
+  font: 700 17px/1.3 var(--display);
+}
+.aka .aka-cross button span {
+  display: none;
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.aka .aka-cross button:hover {
+  border-color: var(--b2);
+}
+.aka .aka-cross button[aria-pressed="true"] {
+  border-color: var(--acc);
+}
+.aka .aka-cross button[aria-pressed="true"] b {
+  color: var(--acc);
+}
+.aka .aka-cross button[aria-pressed="true"] span {
+  display: block;
+}
+.aka .aka-ideo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.aka .aka-cap {
+  font: 800 21px/1.2 var(--display);
+  padding-bottom: 14px;
+}
+.aka .aka-cap-l {
+  text-align: right;
+  padding-right: var(--half, 95px);
+}
+.aka .aka-cap-r {
+  padding-left: var(--half, 95px);
+}
+.aka .aka-stage {
+  grid-column: 1/-1;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr var(--mid, 190px) 1fr;
+  min-height: 1500px;
+}
+.aka .aka-stage svg {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.aka .aka-lab {
+  position: relative;
+  grid-row: 1;
+}
+.aka .aka-l {
+  grid-column: 1;
+  text-align: right;
+}
+.aka .aka-r {
+  grid-column: 3;
+}
+.aka .aka-lab li {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.aka .aka-lab a {
+  color: var(--ink);
+  text-decoration: none;
+  display: block;
+}
+.aka .aka-lab a:hover {
+  color: var(--acc);
+  text-decoration: underline;
+}
+.aka .aka-lab b {
+  display: block;
+  color: var(--mut);
+  font-weight: 600;
+  font-size: 15px;
+}
+.aka .aka-lab li.on a,
+.aka .aka-lab li.on b {
+  color: var(--acc);
+}
+.aka .aka-lab li.on a {
+  font-weight: 700;
+}
+.aka .aka-ideo .aka-note {
+  grid-column: 1/-1;
+  margin-top: 24px;
+}
+.aka .bl {
+  fill: var(--b1);
+}
+.aka .bm {
+  fill: var(--b2);
+}
+.aka .bd {
+  fill: var(--b3);
+}
+.aka .ba {
+  fill: var(--acc);
+}
+.aka .outl {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.aka .lead {
+  fill: none;
+  stroke: #aeb8d6;
+  stroke-width: 1;
+}
+.aka .lead.on {
+  stroke: var(--acc);
+  stroke-width: 2;
+}
+.aka .xo {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2;
+  opacity: 0.38;
+}
+.aka .xo.on {
+  opacity: 1;
+  stroke-width: 4;
+}
+/* route */
+.aka .aka-route {
+  background: #fff;
+}
+.aka .aka-map {
+  position: relative;
+  aspect-ratio: 300/120;
+  margin: 0 0 20px;
+}
+.aka .aka-map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.aka .aka-pins span {
+  position: absolute;
+  font: 700 15px/1 var(--display);
+  white-space: nowrap;
+  transform: translate(var(--tx), var(--ty));
+  background: rgba(255, 255, 255, 0.86);
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.aka .aka-pins span.on {
+  color: #fff;
+  background: var(--acc);
+}
+.aka .aka-stops {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 4px 20px;
+  counter-reset: s;
+}
+.aka .aka-stops a {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  border-top: 2px solid var(--line);
+  padding: 9px 0 12px;
+  line-height: 1.35;
+}
+.aka .aka-stops a:hover {
+  border-color: var(--acc);
+}
+.aka .aka-stops b {
+  display: block;
+  font: 700 18px/1.3 var(--display);
+}
+.aka .aka-stops li {
+  counter-increment: s;
+}
+.aka .aka-stops b::before {
+  content: counter(s) ". ";
+  color: var(--acc);
+}
+.aka .aka-stops span {
+  display: block;
+  color: var(--mut);
+  font-size: 16px;
+}
+/* places */
+.aka .aka-st {
+  display: grid;
+  grid-template-columns: 236px 1fr;
+  gap: 20px 52px;
+  padding: 44px 0;
+  border-top: 1px solid var(--line);
+}
+.aka .aka-st:first-of-type {
+  border-top: 0;
+  padding-top: 16px;
+}
+.aka .aka-st header {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.aka .aka-pl {
+  line-height: 1.35;
+  color: var(--mut);
+}
+.aka .aka-pl b {
+  color: var(--ink);
+  font: 700 20px/1.4 var(--display);
+}
+.aka .aka-plate > div {
+  height: 132px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.aka .aka-plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(var(--s, 1));
+}
+.aka .aka-plate .aka-word {
+  font: 700 20px/1.25 var(--display);
+  text-align: center;
+  text-wrap: balance;
+}
+.aka .aka-plate figcaption {
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--mut);
+  margin-top: 7px;
+}
+.aka .aka-cols {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 18px 44px;
+  margin-top: 20px;
+}
+.aka .aka-st-short .aka-cols {
+  grid-template-columns: minmax(0, 38em);
+}
+.aka .aka-mine p + p {
+  margin-top: 12px;
+}
+.aka .aka-then {
+  color: #323b5e;
+}
+.aka .aka-then li {
+  position: relative;
+  padding-left: 20px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.aka .aka-then li + li {
+  margin-top: 10px;
+}
+.aka .aka-then li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.28em;
+  width: 7px;
+  height: 0.95em;
+  background: var(--b3);
+  border-radius: 1px;
+}
+.aka .aka-then li b {
+  display: block;
+  font-weight: 700;
+}
+.aka .aka-people {
+  margin-top: 26px;
+}
+.aka .aka-people dl {
+  margin: 0;
+}
+.aka .aka-people dl > div {
+  display: grid;
+  grid-template-columns: 15em 1fr;
+  gap: 2px 28px;
+  padding: 11px 0;
+  border-top: 1px solid #d5daea;
+}
+.aka .aka-people dt {
+  font-weight: 700;
+}
+.aka .aka-people dt span {
+  display: block;
+  font-weight: 400;
+  color: #4a5478;
+}
+.aka .aka-people dd {
+  margin: 0;
+  max-width: 44em;
+}
+.aka .aka-people dl,
+.aka .aka-people > p {
+  font-size: 17px;
+  line-height: 1.45;
+}
+.aka .aka-people > p {
+  margin-top: 4px;
+  color: #4a5478;
+}
+.aka .aka-link {
+  margin-top: 22px;
+  padding: 13px 18px;
+  background: var(--tint);
+  border-radius: 6px;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+.aka .aka-photo {
+  margin: 20px 0 4px;
+  max-width: 560px;
+}
+.aka .aka-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.aka .aka-photo figcaption {
+  margin-top: 8px;
+  color: var(--mut);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.aka .aka-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 32px;
+  align-items: baseline;
+  margin-top: 16px;
+}
+.aka .aka-foot b {
+  font: 800 24px/1 var(--display);
+  color: var(--acc);
+}
+.aka .aka-foot a {
+  display: inline-block;
+  margin-right: 24px;
+  font-weight: 600;
+}
+/* tables */
+.aka .aka-tint {
+  background: var(--tint);
+}
+.aka .aka-t {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.aka .aka-t th,
+.aka .aka-t td {
+  padding: 13px 18px;
+  vertical-align: top;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  line-height: 1.45;
+}
+.aka .aka-t thead th,
+.aka .aka-t thead td {
+  border-top: 0;
+  font: 700 17px/1.3 var(--display);
+  background: #fff;
+  border-bottom: 2px solid var(--ink);
+}
+.aka .aka-t tbody tr:first-child > * {
+  border-top: 0;
+}
+.aka .aka-t tbody th {
+  font-weight: 700;
+}
+.aka .aka-t small {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--mut);
+}
+.aka .aka-two thead th {
+  font-size: 21px;
+}
+.aka .aka-two {
+  table-layout: fixed;
+}
+.aka .aka-two svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.aka .aka-p td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.aka svg .gt {
+  font: 700 14.5px var(--text);
+  fill: var(--acc);
+}
+.aka .aka-kary .gt {
+  font-size: 17px;
+}
+.aka .aka-two svg .gt {
+  font-size: 19px;
+}
+.aka svg .mk {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 3;
+}
+.aka svg .ld {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 1;
+}
+.aka .st-0 {
+  fill: #fff;
+}
+.aka .st-25 {
+  fill: #dfe4f1;
+}
+.aka .st-50 {
+  fill: #a9b3d0;
+}
+.aka .st-75 {
+  fill: #66719a;
+}
+.aka .st-100 {
+  fill: #29304f;
+}
+.aka .st-ac {
+  fill: #c9d3ff;
+}
+.aka .st-v {
+  fill: #ccd3e6;
+}
+/* gene map */
+.aka .aka-kary {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 18px 4px;
+  margin-bottom: 22px;
+}
+.aka .aka-kary li {
+  text-align: left;
+}
+.aka .aka-kary svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.aka .aka-kary span {
+  font: 700 17px/1 var(--display);
+  display: block;
+  padding-left: 9%;
+}
+.aka summary {
+  cursor: pointer;
+  color: var(--acc);
+  font-weight: 600;
+  padding: 6px 0;
+}
+.aka details .aka-t {
+  margin-top: 12px;
+}
+/* papers */
+.aka #methods {
+  padding-top: 0;
+}
+.aka #papers {
+  background: #fff;
+}
+.aka .aka-used {
+  display: grid;
+  gap: 0;
+  margin-bottom: 52px;
+}
+.aka .aka-used > div {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 6px 40px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.aka .aka-used dt {
+  font-weight: 700;
+}
+.aka .aka-h3 {
+  margin-bottom: 12px;
+}
+.aka .aka-groups details {
+  border-top: 1px solid var(--line);
+}
+.aka .aka-groups summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 24px;
+  padding: 14px 0;
+  color: var(--ink);
+  align-items: baseline;
+}
+.aka .aka-groups summary::-webkit-details-marker {
+  display: none;
+}
+.aka .aka-gn::before {
+  content: "+";
+  display: inline-block;
+  width: 1.1em;
+  color: var(--acc);
+  font-weight: 700;
+}
+.aka details[open] .aka-gn::before {
+  content: "−";
+}
+.aka .aka-gn {
+  font: 700 19px/1.3 var(--display);
+}
+.aka .aka-gc {
+  font-weight: 400;
+}
+.aka .aka-bar {
+  grid-column: 1/-1;
+  height: 9px;
+  background: var(--b1);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.aka .aka-bar i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+.aka .aka-groups .aka-t {
+  margin: 0 0 22px;
+  border: 1px solid var(--line);
+}
+.aka .aka-new {
+  margin: 18px 0;
+  padding: 14px 18px;
+  background: var(--tint);
+  border-radius: 6px;
+}
+.aka #papers .aka-note {
+  margin-top: 22px;
+}
+.aka .aka-end {
+  padding-bottom: 64px;
+  font-size: 17px;
+}
+.aka .aka-end p {
+  max-width: 48em;
+  margin-bottom: 12px;
+}
+.aka .aka-end ol {
+  list-style: decimal;
+  padding: 6px 0 14px 26px;
+}
+.aka .aka-end details {
+  margin-bottom: 12px;
+}
+@media (max-width: 1020px) {
+  .aka .aka-pairs .aka-w {
+    grid-template-columns: 1fr;
+  }
+  .aka .aka-cross {
+    position: static;
+  }
+  .aka .aka-kary {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 20px 8px;
+  }
+}
+@media (max-width: 760px) {
+  .aka .aka-w {
+    padding: 0 18px;
+  }
+  .aka .aka-sec {
+    padding: 52px 0;
+  }
+  .aka .aka-brand {
+    margin-bottom: 40px;
+  }
+  .aka .aka-sum {
+    grid-template-columns: 1fr 1fr;
+    justify-content: stretch;
+  }
+  .aka .aka-lab li {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .aka .aka-lab b {
+    font-size: 14px;
+  }
+  .aka .aka-stops {
+    grid-template-columns: 1fr 1fr;
+  }
+  .aka .aka-map {
+    margin-left: -18px;
+    margin-right: -18px;
+  }
+  .aka .aka-pins span {
+    font-size: 0;
+    padding: 0;
+    background: none;
+  }
+  .aka .aka-st {
+    grid-template-columns: 1fr;
+    padding: 36px 0;
+  }
+  .aka .aka-st header {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 14px;
+  }
+  .aka .aka-pl {
+    grid-column: 1/-1;
+  }
+  .aka .aka-plate:last-child:nth-child(2) {
+    grid-column: 1/-1;
+    max-width: 236px;
+  }
+  .aka .aka-cols {
+    grid-template-columns: 1fr;
+  }
+  .aka .aka-people dl > div {
+    grid-template-columns: 1fr;
+  }
+  .aka .aka-kary {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .aka .aka-used > div {
+    grid-template-columns: 1fr;
+  }
+  .aka .aka-groups summary {
+    grid-template-columns: 1fr;
+  }
+  .aka .aka-t:not(.aka-genes),
+  .aka .aka-t:not(.aka-genes) tbody,
+  .aka .aka-t:not(.aka-genes) tr,
+  .aka .aka-t:not(.aka-genes) :is(th, td) {
+    display: block;
+    width: auto;
+  }
+  .aka .aka-t:not(.aka-genes) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .aka .aka-t:not(.aka-genes) tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .aka .aka-t:not(.aka-genes) tbody :is(th, td) {
+    border: 0;
+    padding: 12px 16px 0;
+    white-space: normal;
+  }
+  .aka .aka-t:not(.aka-genes) tr > :last-child {
+    padding-bottom: 14px;
+  }
+  .aka td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 600;
+    color: var(--mut);
+    font-size: 15.5px;
+  }
+  .aka .aka-t:not(.aka-two):not(.aka-genes) td {
+    display: grid;
+    grid-template-columns: 108px 1fr;
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .aka .aka-genes,
+  .aka .aka-genes tbody,
+  .aka .aka-genes tr,
+  .aka .aka-genes :is(th, td) {
+    display: block;
+    width: auto;
+  }
+  .aka .aka-genes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .aka .aka-genes tbody th {
+    border: 0;
+    padding: 18px 0 4px;
+    font-size: 20px;
+  }
+  .aka .aka-genes tbody td {
+    border: 0;
+    padding: 2px 0;
+    font-size: 16px;
+    white-space: normal;
+  }
+  .aka .aka-genes tbody tr {
+    border-top: 1px solid var(--line);
+    padding: 10px 0;
+  }
+}
+@media print {
+  .aka .aka-cross {
+    position: static;
+  }
+  .aka article,
+  .aka tr {
+    break-inside: avoid;
+  }
+  .aka .aka-cross button span {
+    display: block;
+  }
+}
+
+/* research pages inside the career page */
+.aka[hidden],
+.akr[hidden],
+.akr-page[hidden] {
+  display: none;
+}
+.aka .aka-rdl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 34px;
+  font-weight: 600;
+}
+.akr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.75rem;
+  padding: 0.9rem max(1.25rem, calc((100vw - 78rem) / 2));
+  background: var(--art-ink);
+  color: #fff;
+  font: 500 0.9375rem/1.4 var(--font-sans);
+}
+.akr-bar span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.akr-bar a {
+  color: #c9d3ff;
+  text-underline-offset: 3px;
+  padding: 3px 0;
+}
+.akr-bar a[aria-current] {
+  color: #fff;
+  text-decoration: none;
+}
+.akr-bar .akr-back {
+  color: var(--art-ink);
+  background: #fff;
+  border-radius: 6px;
+  padding: 7px 14px;
+  text-decoration: none;
+}
+.akr-bar a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.akr h2:focus {
+  outline: 0;
+}
+.akr section {
+  scroll-margin-top: 400px;
+}
+
+/* picture cards: what each place taught me */
+.aka .aka-learn {
+  background: #fff;
+}
+.aka .aka-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+.aka .aka-cards a {
+  display: block;
+  height: 100%;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 16px 18px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.aka .aka-cards a:hover b {
+  text-decoration: underline;
+}
+.aka .aka-cards svg {
+  display: block;
+  width: 100%;
+  max-width: 165px;
+  margin: 0 auto;
+  height: auto;
+  font-family: var(--display);
+  margin-bottom: 10px;
+}
+.aka .aka-cards span {
+  display: block;
+  color: var(--mut);
+  font-size: 16px;
+}
+.aka .aka-cards b {
+  display: block;
+  font: 800 19px/1.25 var(--display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@media (max-width: 960px) {
+  .aka .aka-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .aka .aka-cards {
+    gap: 12px;
+  }
+  .aka .aka-cards a {
+    padding: 12px;
+  }
+  .aka .aka-cards b {
+    font-size: 18px;
+  }
+}
+
+/* places: one line, a drawing, and the rest behind a click */
+.aka .aka-st {
+  padding: 32px 0;
+}
+.aka .aka-has {
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  align-content: start;
+  gap: 0 32px;
+  align-items: start;
+}
+.aka .aka-brief {
+  font-size: 21px;
+  line-height: 1.42;
+  margin-top: 12px;
+  max-width: 32em;
+  text-wrap: pretty;
+}
+.aka .aka-art {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+.aka .aka-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--display);
+}
+.aka .aka-more {
+  grid-column: 1/-1;
+  margin-top: 16px;
+}
+.aka .aka-one {
+  grid-template-columns: minmax(0, 38em);
+}
+@media (max-width: 700px) {
+  .aka .aka-has {
+    grid-template-columns: 1fr;
+  }
+  .aka .aka-art {
+    max-width: 160px;
+    margin-top: 14px;
+  }
+  .aka .aka-brief {
+    font-size: 19px;
+  }
+}
+@media (max-width: 380px) {
+  .aka details {
+    overflow-x: auto;
+  }
+}
+
+/* the stages: experience, clinical value, service */
+.aka .aka-stages {
+  list-style: none;
+  padding: 0;
+  margin: 26px 0 0;
+}
+.aka .aka-step {
+  display: grid;
+  grid-template-columns: 186px 150px 1fr;
+  gap: 0 30px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px 26px 20px;
+  margin-bottom: 14px;
+  scroll-margin-top: 12px;
+}
+.aka .aka-no {
+  font: 800 22px/34px var(--display);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: #fff;
+  text-align: center;
+  font-size: 17px;
+  margin-bottom: 9px;
+}
+.aka .aka-step .aka-pl {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.aka .aka-step .aka-pl b {
+  font-size: 18px;
+}
+.aka .aka-lg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 12px;
+}
+.aka .aka-lg img {
+  display: block;
+  height: 66px;
+  width: auto;
+  max-width: 150px;
+  object-fit: contain;
+  object-position: left center;
+}
+.aka .aka-lg span + span img,
+.aka .aka-lg span:has(+ span) img {
+  height: auto;
+  width: 112px;
+}
+.aka .aka-pic {
+  display: block;
+  align-self: start;
+}
+.aka .aka-pic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--display);
+}
+.aka .aka-step h3 {
+  font: 800 22px/1.25 var(--display);
+  letter-spacing: -0.012em;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+.aka .aka-three {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 0 24px;
+  margin: 0;
+}
+.aka .aka-three dt {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--mut);
+  margin-bottom: 3px;
+}
+.aka .aka-three dd {
+  margin: 0;
+  line-height: 1.42;
+}
+.aka .aka-three b {
+  display: block;
+  font-weight: 700;
+}
+.aka .aka-svc dd b {
+  color: var(--acc);
+}
+.aka .aka-step .aka-foot {
+  margin-top: 14px;
+}
+.aka .aka-foot:empty {
+  display: none;
+}
+.aka .aka-step .aka-foot b {
+  font-size: 20px;
+}
+.aka .aka-step .aka-more {
+  margin-top: 10px;
+}
+.aka .aka-step .aka-more .aka-mine {
+  margin-top: 12px;
+}
+.aka .aka-early {
+  margin-top: 26px;
+  border-left: 3px solid var(--acc);
+  padding: 2px 0 2px 20px;
+}
+.aka .aka-early > p {
+  max-width: 44em;
+}
+.aka .aka-early > p b {
+  font: 800 22px/1 var(--display);
+  margin-right: 8px;
+}
+.aka .aka-early .aka-more {
+  margin-top: 8px;
+}
+.aka .aka-early details > div {
+  padding: 14px 0 0;
+  max-width: 44em;
+}
+.aka .aka-early details p {
+  margin: 0 0 8px;
+}
+.aka .aka-stages {
+  margin-top: 22px;
+}
+.aka .aka-pls {
+  display: flex;
+  gap: 14px;
+  margin: 10px 0;
+}
+.aka .aka-pls .aka-plate {
+  width: 170px;
+}
+.aka .aka-white {
+  background: #fff;
+}
+.aka .aka-dx {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 22px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.aka .aka-dx li {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  line-height: 1.4;
+  background: #fff;
+}
+.aka .aka-dx b {
+  display: block;
+  font: 700 19px/1.27 var(--display);
+  margin-bottom: 6px;
+  text-wrap: balance;
+}
+@media (max-width: 900px) {
+  .aka .aka-dx {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .aka .aka-dx {
+    grid-template-columns: 1fr;
+  }
+}
+.aka .aka-plate > div {
+  height: 92px;
+  padding: 10px 14px;
+}
+.aka .aka-rec details {
+  margin-top: 14px;
+}
+
+.aka .aka-early .aka-plate {
+  font-size: 14px;
+  line-height: 1.2;
+}
+.aka .aka-early .aka-plate * {
+  font-size: 14px;
+  line-height: 1.2;
+}
+.aka svg .gt {
+  font-style: italic;
+}
+.aka h3 i,
+.akx-ch h3 i,
+.akr h3 i {
+  padding-right: 0.08em;
+}
+
+/* ---- the look of this site: cobalt panel, light type, square corners ---- */
+.aka,
+.akr {
+  --art-ink: var(--ink);
+}
+.aka .aka-hero :is(.aka-brand, .aka-who, .aka-sum dt, .aka-sum p) {
+  color: var(--on-blue);
+}
+.aka .aka-sum {
+  border-top-color: var(--on-blue-line);
+}
+.aka {
+  --edge: max(2.5rem, calc((100vw - 92rem) / 2 + 2.5rem));
+}
+@media (max-width: 1279px) {
+  .aka {
+    --edge: 2rem;
+  }
+}
+.aka .aka-w {
+  max-width: none;
+  padding-inline: var(--edge);
+}
+.aka .aka-brand,
+.akx-ch .akx-label {
+  font-weight: 500;
+}
+.aka :is(h1, h2, h3),
+.akx-ch :is(h2, h3) {
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+.aka h1 {
+  font-size: clamp(46px, 9.4vw, 132px);
+  letter-spacing: -0.06em;
+}
+.aka .aka-say {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.aka .aka-sum dd {
+  font-weight: 300;
+  font-size: clamp(38px, 4.4vw, 60px);
+  letter-spacing: -0.055em;
+}
+.aka .aka-sec {
+  scroll-margin-top: 72px;
+}
+@media (max-width: 767px) {
+  .aka {
+    --edge: 1.25rem;
+  }
+}
+/* The first screen: a bench at night. The picture fills the screen behind the words; on a narrow
+   screen it stands between the words and the figures. */
+.aka .aka-hero {
+  position: relative;
+  display: flex;
+  min-height: clamp(38rem, 100svh - 4rem, 60rem);
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--on-blue);
+  background: #080d24;
+}
+.aka .aka-hero::before {
+  display: none;
+}
+.aka .aka-hero > .aka-w {
+  position: static;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: clamp(1.75rem, 5svh, 4rem) 1.25rem;
+}
+.aka .aka-bench {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("../../assets/bench/wide-lit.webp") 100% 55% / cover no-repeat;
+}
+.aka .aka-bench::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #060a1c 4%, #060a1ccc 15%, transparent 34%),
+    linear-gradient(90deg, #080d24d9 26%, transparent 60%);
+}
+.aka .aka-brand {
+  margin: 0 0 1.1rem;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+.aka .aka-hero h1 {
+  max-width: 5.6em;
+  font-size: clamp(3.25rem, min(6.8vw, 12svh), 7.25rem);
+  line-height: 0.95;
+}
+.aka .aka-hero .aka-say {
+  max-width: 33rem;
+  margin-top: 1.5rem;
+  font-size: clamp(1.1875rem, 1.6vw, 1.4375rem);
+  line-height: 1.42;
+}
+.aka .aka-hero .aka-who {
+  max-width: 33rem;
+  margin-top: 0.9rem;
+  font-size: 1rem;
+  color: var(--on-blue-muted);
+}
+.aka .aka-hero nav {
+  gap: 0.5rem;
+  margin: 1.4rem 0 1.75rem;
+}
+.aka .aka-hero nav a {
+  padding: 0.55rem 1.05rem;
+  border: 1px solid color-mix(in oklab, var(--on-blue) 34%, transparent);
+  border-radius: 99px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  background: color-mix(in oklab, #080d24 55%, transparent);
+  transition:
+    color 0.3s,
+    background 0.3s;
+}
+.aka .aka-hero nav a:hover {
+  color: var(--ink);
+  background: var(--on-blue);
+}
+.aka .aka-hero a:focus-visible {
+  outline-color: var(--on-blue);
+}
+.aka .aka-hero .aka-sum {
+  align-self: stretch;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-content: stretch;
+  gap: 0.6rem 2rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in oklab, var(--on-blue) 26%, transparent);
+}
+.aka .aka-hero .aka-sum div {
+  max-width: 15rem;
+}
+.aka .aka-hero .aka-sum dd {
+  font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+}
+.aka .aka-hero .aka-sum :is(dt, p) {
+  font-size: 0.9375rem;
+  color: var(--on-blue-muted);
+}
+.aka .aka-hero .aka-sum p {
+  font-size: 0.8125rem;
+}
+.aka .aka-hero .aka-sum {
+  padding-right: 11.5rem; /* room for the help button in the corner */
+}
+@media (64rem <= width < 78rem) {
+  .aka .aka-hero :is(.aka-say, .aka-who) {
+    max-width: 28rem;
+  }
+}
+@media (width < 64rem) {
+  .aka .aka-hero {
+    min-height: 0;
+  }
+  .aka .aka-hero .aka-sum {
+    padding-right: 0;
+  }
+  .aka .aka-hero :is(.aka-say, .aka-who) {
+    max-width: 40rem;
+  }
+  .aka .aka-hero nav {
+    margin-bottom: 0;
+  }
+  .aka .aka-bench {
+    position: relative;
+    inset: auto;
+    align-self: stretch;
+    height: min(92vw, 40rem);
+    margin: 0 calc(var(--edge) * -1) -3.5rem;
+    background-image: url("../../assets/bench/tall-lit.webp");
+    background-position: 50% 60%;
+  }
+  .aka .aka-bench::after {
+    background:
+      linear-gradient(180deg, #080d24, transparent 16%),
+      linear-gradient(0deg, #080d24 3%, transparent 26%);
+  }
+}
+@media (width < 40rem) {
+  .aka .aka-hero .aka-sum {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* The timeline: one large card for each stage. On the left when, where and a drawing; on the right
+   what was learned, then what it is worth and what comes of it. */
+.aka .aka-stages {
+  position: relative; /* the script measures the cards from here */
+  margin-top: 3rem;
+}
+.aka .aka-step {
+  --gap: 3.5rem;
+  position: relative;
+  grid-template: "when what" auto "sign what" 1fr / minmax(0, 0.62fr) minmax(0, 1fr);
+  gap: 0;
+  min-height: min(76svh, 36rem);
+  margin-bottom: var(--gap);
+  padding: 0;
+  border-radius: 6px;
+  scroll-margin-top: 5.5rem;
+  background: linear-gradient(90deg, #eaf0ff 38.27%, #fff 0);
+}
+/* the thread from card to card */
+.aka .aka-step + .aka-step::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: calc(2.25rem + 21px);
+  width: 2px;
+  height: calc(var(--gap) - 1px);
+  background: var(--blue);
+}
+.aka .aka-step > header {
+  grid-area: when;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0 1.1rem;
+  align-items: start;
+  padding: 2.25rem 2.25rem 0;
+}
+.aka .aka-step > .aka-pic {
+  grid-area: sign;
+  align-self: center;
+  justify-self: center;
+  width: min(100% - 4.5rem, 24rem);
+  padding-block: 1.5rem;
+}
+.aka .aka-step > .aka-main {
+  grid-area: what;
+  align-self: center;
+  padding: 2.75rem 3rem;
+}
+.aka .aka-no {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 44px;
+}
+.aka .aka-step .aka-pl {
+  grid-column: auto;
+  font-size: 1.0625rem;
+}
+.aka .aka-step .aka-pl b {
+  font-size: clamp(1.625rem, 2.4vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.aka .aka-step .aka-lg {
+  justify-content: flex-end;
+  margin: 0;
+}
+/* two logos take a line of their own, under the place */
+.aka .aka-step .aka-lg:has(span + span) {
+  grid-column: 2 / -1;
+  justify-content: flex-start;
+  margin-top: 0.9rem;
+}
+.aka .aka-step h3 {
+  margin-bottom: 1.75rem;
+  font-size: clamp(1.625rem, 2.7vw, 2.375rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+.aka .aka-three {
+  grid-template-columns: 1fr 1fr;
+  gap: 1.75rem 2.25rem;
+}
+.aka .aka-three > div:first-child {
+  grid-column: 1 / -1;
+}
+.aka .aka-three > div:first-child dd {
+  font-size: clamp(1.1875rem, 1.55vw, 1.375rem);
+  line-height: 1.42;
+  letter-spacing: -0.012em;
+}
+.aka .aka-three > div + div {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.aka .aka-three > .aka-svc {
+  border-top: 2px solid var(--blue);
+  padding-top: calc(1.1rem - 1px);
+}
+.aka .aka-three dt {
+  margin-bottom: 0.4rem;
+  font-size: 0.9375rem;
+}
+.aka .aka-step .aka-foot {
+  margin-top: 1.75rem;
+}
+.aka .aka-step .aka-more {
+  margin-top: 1.25rem;
+}
+
+/* A card on its way in: it comes up from the page, flattens out, and its parts follow. */
+.aka .aka-folded {
+  --in: 0;
+  --late: clamp(0, (var(--in) - 0.35) / 0.65, 1);
+  opacity: clamp(0, var(--in) * 2.4, 1);
+  transform: perspective(90rem) translateY(calc((1 - var(--in)) * 6rem))
+    rotateX(calc((1 - var(--in)) * -11deg)) scale(calc(0.9 + var(--in) * 0.1));
+  transform-origin: 50% 0;
+  box-shadow: 0 2.5rem 4rem -2rem
+    color-mix(in oklab, var(--ink) calc((1 - var(--in)) * 45%), transparent);
+  will-change: transform, opacity;
+}
+.aka .aka-folded::before {
+  transform: scaleY(var(--in));
+  transform-origin: 50% 100%;
+}
+.aka .aka-folded > .aka-pic {
+  opacity: var(--late);
+  transform: translateY(calc((1 - var(--late)) * 3rem)) scale(calc(0.86 + var(--late) * 0.14));
+}
+.aka .aka-folded > .aka-main {
+  opacity: var(--late);
+  transform: translateX(calc((1 - var(--late)) * 3.5rem));
+}
+html[data-still] .aka .aka-folded,
+html[data-still] .aka .aka-folded > * {
+  opacity: 1 !important;
+  transform: none !important;
+}
+@media print, (prefers-reduced-motion: reduce) {
+  .aka .aka-folded,
+  .aka .aka-folded > * {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+@media (width < 64rem) {
+  .aka .aka-step {
+    --gap: 2.5rem;
+    grid-template: "when" auto "sign" auto "what" auto / minmax(0, 1fr);
+    min-height: 0;
+    background: linear-gradient(#eaf0ff, #eaf0ff) 0 0 / 100% 0 no-repeat #fff;
+  }
+  .aka .aka-step > header {
+    padding: 1.5rem 1.5rem 0.5rem;
+    background: #eaf0ff;
+  }
+  .aka .aka-step > .aka-pic {
+    justify-self: stretch;
+    width: auto;
+    padding: 0.5rem 1.5rem 1.5rem;
+    background: #eaf0ff;
+  }
+  .aka .aka-step > .aka-pic svg {
+    width: min(100%, 20rem);
+    margin-inline: auto;
+  }
+  .aka .aka-step > .aka-main {
+    padding: 1.75rem 1.5rem 1.75rem;
+  }
+  .aka .aka-step + .aka-step::before {
+    left: calc(1.5rem + 21px);
+  }
+}
+@media (width < 40rem) {
+  .aka .aka-three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .aka .aka-step > header {
+    padding-inline: 1.15rem;
+    gap: 0 0.8rem;
+  }
+  .aka .aka-step .aka-lg,
+  .aka .aka-step .aka-lg:has(span + span) {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+    margin-top: 0.75rem;
+  }
+  .aka .aka-step > .aka-main {
+    padding-inline: 1.15rem;
+  }
+  .aka .aka-step + .aka-step::before {
+    left: calc(1.15rem + 21px);
+  }
+  .aka .aka-folded > .aka-main {
+    transform: translateY(calc((1 - var(--late)) * 2rem));
+  }
+}
+
+@media (width < 22.5rem) {
+  .aka .aka-step .aka-pl b {
+    white-space: normal;
+  }
+}
+/* ---- research pages: each opens with its own picture of the work ----
+   The three figures of `.v-row` hold a picture (`.n-pic`) and its words. How they lie together
+   belongs to each page: one sheet in three states, a workbench, a pair of plates and so on. */
+.akx-ch.n {
+  --edge: max(1.25rem, calc((100vw - 78rem) / 2));
+  --muted: oklch(0.45 0.04 265);
+  --line: oklch(0.86 0.015 265);
+  background: #fff;
+  padding: 0 0 5rem;
+  font-size: 1.0625rem;
+}
+.akx-ch.n .akx-wrap {
+  max-width: none;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.akx-ch.n .akx-wrap > :not(.v-hero) {
+  margin-inline: var(--edge);
+}
+.akx-ch.n .akx-head {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2rem 4rem;
+  border: 0;
+  padding: clamp(2.5rem, 6vw, 5.5rem) 0 clamp(2rem, 4vw, 3.5rem);
+}
+.akx-ch.n .akx-head-plain {
+  flex-direction: row;
+}
+.akx-ch.n .akx-head h2 {
+  font: 400 clamp(2.5rem, 5.6vw, 5.25rem) / 1.02 var(--display);
+  letter-spacing: -0.05em;
+  max-width: 15ch;
+}
+.akx-ch.n .akx-place {
+  font: 500 0.875rem/1.4 var(--font-mono);
+  letter-spacing: -0.01em;
+  margin-bottom: 1.25rem;
+}
+.akx-ch.n .akx-head .akx-logo {
+  flex: none;
+  width: 13rem;
+  height: 7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  justify-content: flex-end;
+}
+.akx-ch.n .akx-head .akx-logo img {
+  object-position: right bottom;
+}
+.akx-ch.n .akx-head .akx-logo.akx-two {
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+.akx-ch.n .akx-head .akx-logo.akx-two img {
+  width: 11rem;
+}
+
+/* the opening picture */
+.akx-ch .v-hero {
+  --page: #0b1020;
+  --said: #fff;
+  --soft: #c3cbe0;
+  background: var(--page);
+  color: var(--said);
+  overflow: clip;
+}
+.akx-ch .v-hero h3 {
+  font: 400 clamp(1.625rem, 3vw, 2.75rem) / 1.12 var(--display);
+  letter-spacing: -0.035em;
+  max-width: 24ch;
+  margin: 0;
+  padding: clamp(2rem, 4vw, 3.75rem) 0 clamp(1.75rem, 3vw, 2.75rem);
+  margin-inline: var(--edge);
+  text-wrap: balance;
+}
+.akx-ch .v-row {
+  display: grid;
+}
+.akx-ch .v-row figure {
+  position: relative;
+}
+.akx-ch .n-pic {
+  position: relative;
+  overflow: hidden;
+  background: var(--page);
+}
+.akx-ch .n-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the few words that belong inside a picture */
+/* one picture in three figures: a pixel of overlap hides the joins */
+.akx-ch:is(.n-msc, .n-dir, .n-why) .v-row figure:not(:last-of-type) .n-pic {
+  margin-right: -1px;
+}
+.akx-ch .n-tag {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% 0;
+  white-space: nowrap;
+  font: 500 0.875rem/1.2 var(--font-sans);
+  color: var(--tag, #fff);
+}
+.akx-ch .v-row figcaption {
+  color: var(--soft);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  max-width: 24rem;
+  text-wrap: pretty;
+}
+.akx-ch .v-row figcaption b {
+  display: block;
+  font: 500 clamp(1.25rem, 1.6vw, 1.5rem) / 1.2 var(--display);
+  letter-spacing: -0.025em;
+  color: var(--said);
+  margin-bottom: 0.35rem;
+}
+.akx-ch .v-ar {
+  display: none;
+}
+.akx-ch .v-j:not(.v-ar) {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  background: var(--page);
+  color: var(--said);
+  font: 300 2.25rem/1 var(--display);
+  z-index: 1;
+  place-self: center;
+}
+.akx-ch .n-note {
+  color: var(--soft);
+  font: 400 0.8125rem/1.4 var(--font-mono);
+  padding-block: 1.5rem 1.75rem;
+  margin-inline: var(--edge);
+}
+
+/* one picture across the whole window, cut in three: Bangkok, the laboratory, AKAHELIX */
+@media (width > 43.75rem) {
+  .akx-ch:is(.n-msc, .n-dir, .n-why) .v-row {
+    grid-template-columns: var(--cut, 1fr 1fr 1fr);
+    column-gap: 0;
+  }
+  .akx-ch:is(.n-msc, .n-dir, .n-why) .n-pic {
+    height: clamp(20rem, 37.5vw, 46rem);
+    margin-right: -1px;
+  }
+  .akx-ch:is(.n-msc, .n-dir, .n-why) .v-row figure {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+  .akx-ch:is(.n-msc, .n-dir, .n-why) .v-row figcaption {
+    padding: 1.5rem 1.5rem 0 1.25rem;
+  }
+  .akx-ch:is(.n-msc, .n-dir, .n-why) .v-row figure:first-of-type figcaption {
+    padding-left: var(--edge);
+    max-width: calc(24rem + var(--edge));
+  }
+}
+.akx-ch.n-msc .v-hero {
+  --page: #06231f;
+  --soft: #b5d0c9;
+}
+.akx-ch.n-dir .v-hero {
+  --page: #dfe4ec;
+  --said: var(--ink);
+  --soft: #414b63;
+}
+.akx-ch.n-dir .v-hero h3 {
+  max-width: 21ch;
+}
+.akx-ch.n-dir .v-row {
+  --cut: 0.355fr 0.255fr 0.39fr;
+}
+.akx-ch.n-why .v-hero {
+  --page: #131c3d;
+}
+
+/* Seoul: the DNA circle and the film side by side, the chart strip below them */
+.akx-ch.n-kist .v-hero {
+  --page: #070b18;
+}
+.akx-ch.n-kist .v-row {
+  grid-template-columns: 6fr 0 5fr;
+}
+.akx-ch.n-kist .v-row figcaption {
+  position: absolute;
+  inset: auto auto 0 0;
+  padding: 1.5rem;
+}
+.akx-ch.n-kist .n-pic {
+  height: clamp(24rem, 46vw, 47rem);
+}
+.akx-ch.n-kist .v-row figure:first-of-type .n-pic::after {
+  content: "";
+  position: absolute;
+  inset: 60% 0 0;
+  background: linear-gradient(transparent, rgb(6 10 22 / 0.85) 70%);
+}
+.akx-ch.n-kist .v-j:not(.v-ar) {
+  justify-self: center;
+}
+.akx-ch.n-kist .v-row figure:first-of-type figcaption {
+  padding-left: var(--edge);
+  max-width: calc(20rem + var(--edge));
+}
+.akx-ch.n-kist .v-row figure:nth-of-type(2) figcaption {
+  --said: var(--ink);
+  --soft: #2f3a57;
+}
+.akx-ch.n-kist .v-row figure:nth-of-type(3) {
+  grid-column: 1/-1;
+}
+.akx-ch.n-kist .v-row figure:nth-of-type(3) .n-pic {
+  height: clamp(13rem, 27vw, 31rem);
+}
+.akx-ch.n-kist .v-row figure:nth-of-type(3) figcaption {
+  position: static;
+  padding: 1.5rem 0 0;
+  margin-inline: var(--edge);
+}
+
+/* Leuven: two pairs of chromosomes as in a karyogram, then the lining of the airway */
+.akx-ch.n-phd .v-hero {
+  --page: #e4e6ea;
+  --said: var(--ink);
+  --soft: #434c62;
+}
+.akx-ch.n-phd .v-hero h3 {
+  max-width: 28ch;
+}
+.akx-ch.n-phd .v-row {
+  grid-template-columns: 1fr 5rem 1fr;
+  row-gap: clamp(1.5rem, 3vw, 3rem);
+}
+.akx-ch.n-phd .v-row figure:not(:nth-of-type(3)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1.5rem;
+}
+.akx-ch.n-phd .v-row figure:first-of-type {
+  padding-left: var(--edge);
+}
+.akx-ch.n-phd .v-row figure:nth-of-type(2) {
+  padding-right: var(--edge);
+}
+.akx-ch.n-phd .v-row figure:not(:nth-of-type(3)) .n-pic {
+  aspect-ratio: 7/10;
+  mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+}
+.akx-ch.n-phd .v-row figure:nth-of-type(3) {
+  grid-column: 1/-1;
+}
+.akx-ch.n-phd .v-row figure:nth-of-type(3) .n-pic {
+  height: clamp(16rem, 37.5vw, 46rem);
+}
+.akx-ch.n-phd .v-row figure:nth-of-type(3) figcaption {
+  padding-top: 1.5rem;
+  margin-left: max(var(--edge), 54vw);
+  margin-right: 1.25rem;
+}
+
+/* Toronto: two slides that look the same, then one plate before and after the second test */
+.akx-ch.n-pmh .v-hero {
+  --page: #0a0d16;
+  position: relative;
+}
+.akx-ch.n-pmh .v-hero h3 {
+  position: absolute;
+  inset: 0 0 auto 41.67%;
+  height: clamp(22rem, 40vw, 42rem);
+  display: flex;
+  align-items: flex-end;
+  margin-inline: clamp(1.5rem, 4vw, 4rem) var(--edge);
+  z-index: 1;
+  font-size: clamp(1.75rem, 4vw, 3.75rem);
+  max-width: 17ch;
+}
+.akx-ch.n-pmh .v-row {
+  grid-template-columns: 5fr 1fr 6fr;
+}
+.akx-ch.n-pmh .v-row figure:first-of-type {
+  grid-area: 1/1;
+}
+.akx-ch.n-pmh .v-row figure:first-of-type .n-pic {
+  height: clamp(22rem, 40vw, 42rem);
+}
+.akx-ch.n-pmh .v-row figure:first-of-type figcaption {
+  --said: var(--ink);
+  --soft: #434c62;
+  position: absolute;
+  inset: auto auto 0 0;
+  padding: 1.5rem 1.5rem 1.5rem var(--edge);
+}
+.akx-ch.n-pmh .v-row figure:nth-of-type(2) {
+  grid-area: 2/1/3/3;
+  width: calc(50vw - 0.5px);
+}
+.akx-ch.n-pmh .v-row figure:nth-of-type(3) {
+  grid-area: 2/2/3/4;
+  width: 50vw;
+  justify-self: end;
+}
+.akx-ch.n-pmh .v-row figure:not(:first-of-type) .n-pic {
+  height: clamp(17rem, 34vw, 40rem);
+}
+.akx-ch.n-pmh .v-row figure:not(:first-of-type) figcaption {
+  padding: 1.5rem 1.5rem 0;
+}
+.akx-ch.n-pmh .v-row figure:nth-of-type(2) figcaption {
+  padding-left: var(--edge);
+}
+/* the wells go out when the page opens */
+.akx-ch .n-pic .n-out {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Houston: two views through a microscope with the medicines between them */
+.akx-ch.n-mda .v-hero {
+  --page: #000;
+}
+.akx-ch.n-mda .v-row {
+  grid-template-columns: 1fr 0 1fr 0 1fr;
+  gap: 0 clamp(0.5rem, 1.5vw, 1.5rem);
+  padding-inline: var(--edge);
+}
+.akx-ch.n-mda .v-ar {
+  display: block;
+  visibility: hidden;
+}
+.akx-ch.n-mda .n-pic {
+  aspect-ratio: 1;
+}
+.akx-ch.n-mda .v-row figure:not(:nth-of-type(2)) .n-pic {
+  border-radius: 50%;
+}
+.akx-ch.n-mda .v-row figure:nth-of-type(2) .n-pic {
+  mask-image: radial-gradient(closest-side, #000 84%, transparent);
+}
+.akx-ch.n-mda .v-row figcaption {
+  padding-top: 1.75rem;
+  text-align: center;
+  margin-inline: auto;
+}
+
+/* the Bronx, fellowship: threads of DNA, two people on the left and the closer look on the right */
+.akx-ch.n-fel .v-hero {
+  --page: #0b0d18;
+}
+.akx-ch.n-fel .v-row {
+  grid-template: "a c" auto "e c" auto "b c" auto / 7fr 5fr;
+}
+.akx-ch.n-fel .v-hero h3 {
+  max-width: 30ch;
+}
+.akx-ch.n-fel .v-row figure:first-of-type {
+  grid-area: a;
+}
+.akx-ch.n-fel .v-row figure:nth-of-type(2) {
+  grid-area: b;
+}
+.akx-ch.n-fel .v-row figure:nth-of-type(3) {
+  grid-area: c;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid #2b3350;
+}
+.akx-ch.n-fel .v-row figure:nth-of-type(3) .n-pic {
+  flex: 1;
+  min-height: 20rem;
+}
+.akx-ch.n-fel .v-row figure:nth-of-type(3) .n-pic img {
+  position: absolute;
+  inset: 0;
+}
+.akx-ch.n-fel .v-j:not(.v-ar) {
+  grid-area: e;
+  margin-left: var(--edge);
+  place-self: center start;
+}
+.akx-ch.n-fel .v-row figcaption {
+  padding: 1rem 1.5rem 0;
+}
+.akx-ch.n-fel .v-row figure:not(:nth-of-type(3)) figcaption {
+  padding-left: var(--edge);
+  max-width: none;
+}
+.akx-ch.n-fel .v-row figure:not(:nth-of-type(3)) .n-pic {
+  height: clamp(9rem, 19vw, 20rem);
+}
+
+/* what was found: figures in a row under one rule, not cards */
+.akx-ch .v-res,
+.akx-ch .v-ask {
+  list-style: none;
+  padding: 0;
+  margin-block: clamp(2.5rem, 5vw, 4.5rem) 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
+}
+.akx-ch :is(.v-res, .v-ask) li {
+  border-top: 1px solid var(--ink);
+  padding-top: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.akx-ch .v-res b {
+  display: block;
+  font: 400 clamp(1.875rem, 3.2vw, 3rem) / 1.05 var(--display);
+  letter-spacing: -0.045em;
+  margin-bottom: 0.75rem;
+}
+.akx-ch .v-5 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.akx-ch .v-5 li {
+  grid-column: span 2;
+}
+.akx-ch .v-5 li:nth-child(n + 4) {
+  grid-column: span 3;
+}
+.akx-ch .v-5 li:nth-child(n + 4) b {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+}
+.akx-ch .v-ask b {
+  display: block;
+  font: 400 clamp(1.375rem, 1.9vw, 1.75rem) / 1.15 var(--display);
+  letter-spacing: -0.035em;
+  margin-bottom: 0.6rem;
+  text-wrap: balance;
+}
+
+/* sweat chloride as a ruler, in proportion from 0 to 110 */
+.akx-ch .v-scale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1rem clamp(1.5rem, 3vw, 3rem);
+  align-items: end;
+  padding-top: clamp(2.5rem, 5vw, 4rem);
+}
+.akx-ch .v-scale p b {
+  display: block;
+  font: 500 1.125rem/1.3 var(--display);
+}
+.akx-ch .v-scale ul {
+  list-style: none;
+  padding: 0 0 1.5rem;
+  display: grid;
+  grid-template-columns: 3fr 3fr 5fr;
+  background: repeating-linear-gradient(
+      90deg,
+      var(--ink) 0 1px,
+      transparent 1px calc(100% / 11 / 5)
+    )
+    left bottom / 100% 0.5rem no-repeat;
+}
+.akx-ch .v-scale li {
+  position: relative;
+  line-height: 1.3;
+  padding: 0 0.75rem 1rem 0.6rem;
+  border-left: 1px solid var(--ink);
+}
+.akx-ch .v-scale li::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 -1px;
+  height: 0.5rem;
+  background: #cfd6ea;
+}
+.akx-ch .v-scale li + li::after {
+  background: #8799e6;
+}
+.akx-ch .v-scale li + li + li::after {
+  background: var(--accent);
+}
+.akx-ch .v-scale li b {
+  display: block;
+  font: 500 1.125rem/1.3 var(--display);
+}
+
+/* true photographs and records from the work */
+.akx-ch .n-ev {
+  padding-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+.akx-ch .n-ev > p {
+  font: 500 0.875rem/1.4 var(--font-mono);
+  color: var(--muted);
+  padding-bottom: 1rem;
+}
+.akx-ch .n-ev > div {
+  display: grid;
+  gap: 1.5rem clamp(0.75rem, 1.5vw, 1.5rem);
+}
+.akx-ch .n-ev img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+}
+.akx-ch .n-ev figcaption {
+  padding-top: 0.75rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.akx-ch .n-ev figcaption b {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+}
+.akx-ch.n-msc .n-ev > div {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.akx-ch.n-msc .n-ev img {
+  aspect-ratio: 4/3;
+}
+.akx-ch.n-phd .n-ev > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: end;
+}
+.akx-ch.n-pmh .n-ev > div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.akx-ch.n-pmh .n-ev img {
+  aspect-ratio: 16/9;
+  object-position: top;
+}
+.akx-ch.n-mda .n-ev figure {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 1.5rem;
+  align-items: end;
+}
+.akx-ch.n-mda .n-ev img {
+  aspect-ratio: 16/9;
+}
+
+/* what it taught, and what AKAHELIX makes of it */
+.akx-ch .v-take {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+.akx-ch .v-take p {
+  padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.25rem, 3vw, 2.5rem);
+  background: #eef1f8;
+  font: 400 clamp(1.125rem, 1.5vw, 1.375rem) / 1.42 var(--body);
+}
+.akx-ch .v-take p + p {
+  background: var(--accent);
+  color: #fff;
+}
+.akx-ch .v-take span {
+  display: block;
+  font: 500 0.875rem/1.4 var(--font-mono);
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+.akx-ch .v-take p + p span {
+  color: #e6ebff;
+}
+.akx-ch .v-take p > b {
+  display: block;
+  font: 400 clamp(1.625rem, 2.6vw, 2.375rem) / 1.1 var(--display);
+  letter-spacing: -0.04em;
+  margin-bottom: 0.6rem;
+}
+
+.akx-ch .v-path {
+  padding-top: clamp(3rem, 6vw, 5rem);
+}
+.akx-ch .v-path h3 {
+  font: 400 clamp(1.625rem, 3vw, 2.5rem) / 1.12 var(--display);
+  letter-spacing: -0.04em;
+  margin: 0 0 1.5rem;
+}
+.akx-ch .v-path ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1.5rem 0.75rem;
+}
+.akx-ch .v-path a {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1.3;
+}
+.akx-ch .v-path img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+}
+.akx-ch .v-path b {
+  display: block;
+  margin-top: 0.75rem;
+  font-weight: 500;
+  font-size: 1rem;
+}
+.akx-ch .v-path a:hover b {
+  text-decoration: underline;
+}
+.akx-ch .v-foot,
+.akx-ch .v-note {
+  padding-top: 2rem;
+  font-size: 1.125rem;
+}
+.akx-ch .v-foot .v-n {
+  font: 400 clamp(2.25rem, 4vw, 3.5rem) / 1 var(--display);
+  letter-spacing: -0.05em;
+  margin-right: 0.1em;
+}
+.akx-ch .v-more {
+  border-block: 1px solid var(--ink);
+  margin-top: 2.5rem;
+}
+.akx-ch .v-more > summary {
+  font-size: 1.125rem;
+  padding-block: 1.25rem;
+}
+.akx-ch .v-rec {
+  display: grid;
+  gap: 2rem;
+  padding-block: 0.5rem 2.5rem;
+}
+.akx-ch.n :is(.r-fig, .r-st article, .akx-cite, .r-hon li) {
+  border-radius: 0;
+}
+
+@media (width <= 60rem) {
+  .akx-ch .v-path ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .akx-ch.n-msc .n-ev > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .akx-ch.n-phd .v-row figure:not(:nth-of-type(3)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .akx-ch .v-ask {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* phones: every picture over the full width with its words below, in the order of the story */
+@media (width <= 43.75rem) {
+  .akx-ch.n .akx-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .akx-ch.n .akx-head .akx-logo {
+    width: 9rem;
+    height: 5rem;
+    justify-content: flex-start;
+  }
+  .akx-ch.n .akx-head .akx-logo img {
+    object-position: left bottom;
+  }
+  .akx-ch.n .akx-head .akx-logo.akx-two {
+    align-items: flex-start;
+    height: auto;
+  }
+  .akx-ch.n .v-hero,
+  .akx-ch.n .v-row {
+    display: block;
+    padding-inline: 0;
+  }
+  .akx-ch.n .v-hero h3 {
+    font-size: 1.75rem;
+    margin-inline: var(--edge);
+    padding-block: 2rem 1.75rem;
+    position: static;
+    height: auto;
+    display: block;
+    max-width: none;
+  }
+  .akx-ch.n .v-row figure:nth-of-type(n) {
+    display: block;
+    width: auto;
+    justify-self: auto;
+    padding: 0 0 2rem;
+    border: 0;
+  }
+  .akx-ch.n .v-row figure:nth-of-type(n) .n-pic {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 6/5;
+    margin: 0;
+  }
+  .akx-ch.n .v-row figure:nth-of-type(n) .n-pic img {
+    position: absolute;
+    inset: 0;
+  }
+  .akx-ch.n .v-row figure:nth-of-type(n) figcaption {
+    --said: inherit;
+    --soft: inherit;
+    position: static;
+    padding: 1rem 0 0;
+    margin-inline: var(--edge);
+    max-width: none;
+    text-align: left;
+  }
+  .akx-ch.n .v-row .v-j:not(.v-ar) {
+    justify-self: start;
+    margin: -1.25rem 0 0.75rem calc(var(--edge) - 0.9rem);
+  }
+  .akx-ch.n .v-row .v-ar {
+    display: none;
+  }
+  .akx-ch.n-phd .v-row figure:nth-of-type(-n + 2) .n-pic {
+    aspect-ratio: 5/6;
+  }
+  .akx-ch.n-phd .v-row figure:nth-of-type(3) img {
+    object-position: 72%;
+  }
+  .akx-ch.n-fel .v-row figure:nth-of-type(-n + 2) .n-pic {
+    aspect-ratio: 2;
+  }
+  .akx-ch.n-kist .v-row figure:nth-of-type(3) .n-pic {
+    aspect-ratio: 3/2;
+  }
+  .akx-ch.n-kist .n-tag {
+    left: var(--edge);
+    translate: none;
+  }
+  .akx-ch.n-kist .n-tag:first-of-type {
+    top: 23%;
+  }
+  .akx-ch.n-pmh .n-tag {
+    top: 88%;
+  }
+  .akx-ch.n-mda .v-row figure:nth-of-type(odd) .n-pic {
+    aspect-ratio: 1;
+    margin-inline: var(--edge);
+  }
+  .akx-ch .v-res,
+  .akx-ch .v-ask,
+  .akx-ch .v-take,
+  .akx-ch .v-scale,
+  .akx-ch.n-phd .n-ev > div,
+  .akx-ch.n-pmh .n-ev > div,
+  .akx-ch.n-mda .n-ev figure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .akx-ch .v-5 li,
+  .akx-ch .v-5 li:nth-child(n + 4) {
+    grid-column: auto;
+  }
+  .akx-ch .v-path ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .akx-ch .n-pic img:not(.n-out) {
+    animation: n-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .akx-ch .n-pic .n-out {
+    animation: n-out 1.8s 1.4s ease-in both;
+  }
+}
+@keyframes n-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes n-out {
+  from {
+    opacity: 1;
+  }
+}
+@media print {
+  .akx-ch .n-pic .n-out {
+    display: none;
+  }
+  .akx-ch .v-hero {
+    print-color-adjust: exact;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aka *,
+  .akr * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

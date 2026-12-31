@@ -1,0 +1,55 @@
+/* The flat laboratory plan, white line on blue: shown where a browser cannot draw in 3D. */
+.lab-plan svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: var(--on-blue);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lab-plan svg .f {
+  fill: var(--on-blue);
+}
+.lab-plan svg :is(.b, .p) {
+  fill: var(--blue-deep);
+}
+.lab-plan svg .w {
+  stroke-width: 5;
+  stroke-linecap: butt;
+}
+.lab-plan svg .dash {
+  stroke-dasharray: 6 7;
+}
+.lab-plan svg .flow {
+  stroke-width: 2.6;
+}
+.lab-plan svg .t {
+  stroke: var(--blue);
+  stroke-width: 2.6;
+}
+.lab-plan svg .chr {
+  stroke-width: 3.2;
+}
+.lab-plan svg text {
+  fill: var(--on-blue);
+  stroke: none;
+  font: 500 17px/1 var(--font-sans);
+}
+.lab-plan svg g[class^="l"] {
+  transition: opacity 0.3s;
+}
+.lab-plan svg g.off {
+  opacity: 0;
+}
+@media (width < 40rem) {
+  .lab-plan svg text {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-plan svg g {
+    transition: none !important;
+  }
+}

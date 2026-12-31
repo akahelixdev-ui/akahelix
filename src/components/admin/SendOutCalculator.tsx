@@ -307,10 +307,6 @@ export function SendOutCalculator() {
               </div>
             </div>
           </div>
-
-          <div className="rounded-[3px] border border-border bg-mist/40 p-3.5 font-mono text-[0.75rem] text-muted-foreground leading-relaxed">
-            Case Benchmark: In Dr. Azad’s real-time SMA implementation, in-house test cost was reduced by 67% compared to reference laboratory billing, while reducing patient report turnaround time from 10 days to under 48 hours.
-          </div>
         </div>
       </div>
     </div>

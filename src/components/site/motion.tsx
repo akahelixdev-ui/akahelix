@@ -23,6 +23,7 @@ export function introDelay(base = 0) {
 
 type RevealTextProps = {
   text: string;
+  id?: string;
   as?: "h1" | "h2" | "h3" | "p" | "span";
   className?: string;
   delay?: number;
@@ -33,6 +34,7 @@ type RevealTextProps = {
 /** Word-by-word masked reveal, the Framer/Webflow headline move. */
 export function RevealText({
   text,
+  id,
   as = "h2",
   className,
   delay = 0,
@@ -43,10 +45,16 @@ export function RevealText({
   const words = text.split(" ");
   const trigger = onMount
     ? { initial: "hidden", animate: "show" }
-    : { initial: "hidden", whileInView: "show", viewport: { once: true, margin: "0px 0px -12% 0px" } };
+    : {
+        initial: "hidden",
+        whileInView: "show",
+        viewport: { once: true, margin: "0px 0px -12% 0px" },
+      };
 
   return (
-    <Tag className={cn("break-words", className)} {...trigger} aria-label={text}>
+    <Tag {...(id ? { id } : {})} className={cn("break-words", className)} {...trigger}>
+      {/* The whole sentence for screen readers; the animated words are only for the eye. */}
+      <span className="sr-only">{text}</span>
       {words.map((w, i) => (
         <span
           key={i}
@@ -57,7 +65,10 @@ export function RevealText({
             className="inline-block will-change-transform"
             variants={{
               hidden: { y: "108%" },
-              show: { y: "0%", transition: { duration: 1, ease: EASE, delay: delay + i * stagger } },
+              show: {
+                y: "0%",
+                transition: { duration: 1, ease: EASE, delay: delay + i * stagger },
+              },
             }}
           >
             {w}
@@ -70,7 +81,14 @@ export function RevealText({
 
 type FadeUpProps = HTMLMotionProps<"div"> & { delay?: number; y?: number; onMount?: boolean };
 
-export function FadeUp({ delay = 0, y = 28, onMount = false, className, children, ...rest }: FadeUpProps) {
+export function FadeUp({
+  delay = 0,
+  y = 28,
+  onMount = false,
+  className,
+  children,
+  ...rest
+}: FadeUpProps) {
   const trigger = onMount
     ? { animate: { opacity: 1, y: 0 } }
     : { whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "0px 0px -10% 0px" } };
@@ -88,7 +106,13 @@ export function FadeUp({ delay = 0, y = 28, onMount = false, className, children
 }
 
 /** Thin rule that draws itself left to right. */
-export function DrawRule({ className, delay = 0 }: { className?: string | undefined; delay?: number }) {
+export function DrawRule({
+  className,
+  delay = 0,
+}: {
+  className?: string | undefined;
+  delay?: number;
+}) {
   return (
     <motion.div
       className={cn("hairline origin-left", className)}
@@ -146,21 +170,40 @@ export function ImageReveal({
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         style={reduce ? {} : { y, scale: 1 + parallax / 50 }}
-        className={cn("h-full w-full object-cover transform-gpu will-change-transform", imgClassName)}
+        className={cn(
+          "h-full w-full object-cover transform-gpu will-change-transform",
+          imgClassName,
+        )}
       />
     </motion.div>
   );
 }
 
 /** Paragraph whose words fill from grey to ink as it scrolls through the viewport. */
-export function ScrollFillText({ text, className, muted }: { text: string; className?: string; muted?: string }) {
+export function ScrollFillText({
+  text,
+  className,
+  muted,
+}: {
+  text: string;
+  className?: string;
+  muted?: string;
+}) {
   const ref = useRef<HTMLParagraphElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.45"] });
+  const reduce = useReducedMotion();
   const words = text.split(" ");
+  if (reduce) return <p className={className}>{text}</p>;
   return (
     <p ref={ref} className={className} aria-label={text}>
       {words.map((w, i) => (
-        <FillWord key={i} word={w} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]} muted={muted} />
+        <FillWord
+          key={i}
+          word={w}
+          progress={scrollYProgress}
+          range={[i / words.length, (i + 1) / words.length]}
+          muted={muted}
+        />
       ))}
     </p>
   );
@@ -180,7 +223,9 @@ function FillWord({
   const opacity = useTransform(progress, range, [0.18, 1]);
   return (
     <span aria-hidden className={cn("relative inline-block mr-[0.28em] last:mr-0", muted)}>
-      <motion.span style={{ opacity }} className="will-change-[opacity]">{word}</motion.span>
+      <motion.span style={{ opacity }} className="will-change-[opacity]">
+        {word}
+      </motion.span>
     </span>
   );
 }
@@ -214,9 +259,10 @@ export function Counter({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
+  const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (!inView || !ref.current) return;
+    if (!inView || reduce || !ref.current) return;
     const node = ref.current;
     const controls = animate(0, value, {
       duration,
@@ -226,7 +272,7 @@ export function Counter({
       },
     });
     return () => controls.stop();
-  }, [inView, value, prefix, suffix, duration]);
+  }, [inView, reduce, value, prefix, suffix, duration]);
 
   return (
     <span ref={ref} className={className}>
@@ -238,7 +284,15 @@ export function Counter({
 }
 
 /** Element that leans toward the cursor. */
-export function Magnetic({ children, strength = 0.3, className }: { children: ReactNode; strength?: number; className?: string }) {
+export function Magnetic({
+  children,
+  strength = 0.3,
+  className,
+}: {
+  children: ReactNode;
+  strength?: number;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);

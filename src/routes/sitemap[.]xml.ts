@@ -2,20 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 
 const publicRoutes = [
   { path: "", priority: "1.0", changefreq: "weekly" },
-  { path: "/services", priority: "0.9", changefreq: "monthly" },
-  { path: "/services/bring-send-outs-in-house", priority: "0.8", changefreq: "monthly" },
-  { path: "/services/feasibility-and-laboratory-design", priority: "0.8", changefreq: "monthly" },
-  { path: "/services/licensing-and-regulatory-pathway", priority: "0.8", changefreq: "monthly" },
-  { path: "/services/assay-validation-and-verification", priority: "0.8", changefreq: "monthly" },
-  { path: "/services/quality-management-system", priority: "0.8", changefreq: "monthly" },
-  { path: "/services/inspection-readiness", priority: "0.8", changefreq: "monthly" },
-  { path: "/services/interpretation-and-reporting", priority: "0.8", changefreq: "monthly" },
-  { path: "/services/staff-training-and-handover", priority: "0.8", changefreq: "monthly" },
-  { path: "/approach", priority: "0.8", changefreq: "monthly" },
-  { path: "/track-record", priority: "0.8", changefreq: "monthly" },
-  { path: "/founder", priority: "0.8", changefreq: "monthly" },
-  { path: "/book", priority: "0.7", changefreq: "monthly" },
-  { path: "/leadership", priority: "0.7", changefreq: "monthly" },
+  { path: "/aka-bio", priority: "0.9", changefreq: "monthly" },
+  { path: "/aka-imprint", priority: "0.9", changefreq: "monthly" },
+  { path: "/hhf", priority: "0.9", changefreq: "monthly" },
+  { path: "/services", priority: "0.8", changefreq: "monthly" },
   { path: "/contact", priority: "0.7", changefreq: "monthly" },
 ];
 

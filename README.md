@@ -33,6 +33,7 @@ npm run test
 
 - `src/routes/` — File-based route definitions
 - `src/components/` — UI components, sections, and motion primitives
-- `src/content/site.ts` — Single source of truth for site copy and records
+- `src/components/scene/` — 3D scenes and the small WebGL2 renderer that draws them (no extra package)
+- `src/content/site.ts` — Entry point for site copy and records; the words are in `src/content/akahelix/`
 - `src/lib/` — Shared utilities and server handlers
 - `public/` — Static assets, icons, and metadata

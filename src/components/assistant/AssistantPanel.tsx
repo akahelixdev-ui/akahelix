@@ -32,17 +32,7 @@ import {
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Mark } from "@/components/site/Wordmark";
 import { EASE } from "@/components/site/motion";
-import portrait from "@/assets/azad-portrait.jpg";
-import abuSufianPortrait from "@/assets/abu-sufian.jpg";
-import rafulAlamPortrait from "@/assets/raful-alam.jpg";
-import badrulAnamPortrait from "@/assets/badrul-anam.jpg";
-import abedulHaquePortrait from "@/assets/abedul-haque.jpg";
-import belayatPortrait from "@/assets/belayat-hossain.jpg";
-import mozumderPortrait from "@/assets/ashish-mozumder.jpg";
-import tangirPortrait from "@/assets/tangir-ahamed.jpg";
-import arifPortrait from "@/assets/mohammad-arif.jpg";
-import cover from "@/assets/genetic-blueprint-cover.jpg";
-import { assistant, company, faqs } from "@/content/site";
+import { assistant, CALL, company, faqs, imprint } from "@/content/site";
 import { MAX_USER_MESSAGES, countUserMessages } from "@/lib/assistant/limits";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +55,8 @@ function readableError(error: Error | undefined) {
   } catch {
     /* plain text */
   }
-  if (/fetch|network/i.test(error.message)) return "You seem to be offline. Check your connection and try again.";
+  if (/fetch|network/i.test(error.message))
+    return "You seem to be offline. Check your connection and try again.";
   return error.message || "Something went wrong. Please try again.";
 }
 
@@ -75,10 +66,11 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const [loaded, setLoaded] = useState(false);
 
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
-  const { messages, sendMessage, status, stop, setMessages, error, clearError, regenerate } = useChat({
-    id: "akahelix-assistant",
-    transport,
-  });
+  const { messages, sendMessage, status, stop, setMessages, error, clearError, regenerate } =
+    useChat({
+      id: "akahelix-assistant",
+      transport,
+    });
 
   // Restore the one saved conversation from this browser.
   useEffect(() => {
@@ -127,7 +119,13 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
       animate={open ? "open" : "closed"}
       variants={{
         open: { opacity: 1, y: 0, scale: 1, pointerEvents: "auto", visibility: "visible" },
-        closed: { opacity: 0, y: 24, scale: 0.96, pointerEvents: "none", transitionEnd: { visibility: "hidden" } },
+        closed: {
+          opacity: 0,
+          y: 24,
+          scale: 0.96,
+          pointerEvents: "none",
+          transitionEnd: { visibility: "hidden" },
+        },
       }}
       transition={{ duration: 0.5, ease: EASE }}
       style={{ transformOrigin: "bottom right" }}
@@ -172,14 +170,22 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
               />
             )}
             {tab === "help" && (
-              <HelpTab query={helpQuery} setQuery={setHelpQuery} onAsk={ask} onBack={() => setTab("home")} />
+              <HelpTab
+                query={helpQuery}
+                setQuery={setHelpQuery}
+                onAsk={ask}
+                onBack={() => setTab("home")}
+              />
             )}
             {tab === "updates" && <UpdatesTab onBack={() => setTab("home")} onClose={onClose} />}
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <nav className="grid shrink-0 grid-cols-4 border-t border-border bg-paper" aria-label="Help desk sections">
+      <nav
+        className="grid shrink-0 grid-cols-4 border-t border-border bg-paper"
+        aria-label="Help desk sections"
+      >
         {tabs.map(({ id, label, Icon }) => {
           const active = tab === id;
           return (
@@ -200,7 +206,11 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
                   transition={{ duration: 0.45, ease: EASE }}
                 />
               )}
-              <Icon size={22} weight={active ? "fill" : "light"} className={active ? "text-blue" : undefined} />
+              <Icon
+                size={22}
+                weight={active ? "fill" : "light"}
+                className={active ? "text-blue" : undefined}
+              />
               {label}
             </button>
           );
@@ -237,71 +247,6 @@ function HomeTab({
             <span className="text-[0.95rem] font-medium tracking-[-0.02em]">AKAHELIX</span>
           </span>
           <div className="flex items-center gap-2">
-            <div className="flex -space-x-2">
-              <img
-                src={portrait}
-                alt="Dr. Abul Kalam Azad"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover object-[58%_30%] ring-2 ring-blue grayscale"
-              />
-              <img
-                src={abuSufianPortrait}
-                alt="Abu Sufian"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover ring-2 ring-blue grayscale"
-              />
-              <img
-                src={rafulAlamPortrait}
-                alt="Dr. Rauful Alam"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover ring-2 ring-blue grayscale"
-              />
-              <img
-                src={badrulAnamPortrait}
-                alt="Dr. Mohammad Badrul Anam"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover ring-2 ring-blue grayscale"
-              />
-              <img
-                src={abedulHaquePortrait}
-                alt="Dr. Md. Abedul Haque"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover ring-2 ring-blue grayscale"
-              />
-              <img
-                src={belayatPortrait}
-                alt="Dr. Mohammad Belayat Hossain"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover ring-2 ring-blue grayscale"
-              />
-              <img
-                src={mozumderPortrait}
-                alt="Ashish Kumar Mozumder"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover ring-2 ring-blue grayscale"
-              />
-              <img
-                src={tangirPortrait}
-                alt="Dr. Tangir Ahamed"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover ring-2 ring-blue grayscale"
-              />
-              <img
-                src={arifPortrait}
-                alt="Dr. Mohammad Arif"
-                width={32}
-                height={32}
-                className="size-8 rounded-full object-cover ring-2 ring-blue grayscale"
-              />
-            </div>
             <button
               type="button"
               onClick={onClose}
@@ -336,7 +281,11 @@ function HomeTab({
               aria-label="Search for help"
               className="h-11 min-w-0 flex-1 bg-transparent text-[0.9rem] font-medium outline-none placeholder:text-ink"
             />
-            <button type="submit" aria-label="Search" className="text-muted-foreground hover:text-ink">
+            <button
+              type="submit"
+              aria-label="Search"
+              className="text-muted-foreground hover:text-ink"
+            >
               <MagnifyingGlass size={18} weight="light" />
             </button>
           </form>
@@ -350,7 +299,10 @@ function HomeTab({
                   className="group flex w-full items-center justify-between gap-3 rounded-[4px] px-1 py-2.5 text-left text-[0.875rem] transition-colors hover:text-blue"
                 >
                   {s}
-                  <CaretRight size={14} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
+                  <CaretRight
+                    size={14}
+                    className="shrink-0 transition-transform group-hover:translate-x-0.5"
+                  />
                 </button>
               </li>
             ))}
@@ -364,7 +316,7 @@ function HomeTab({
                 {hasConversation ? "Continue your conversation" : "Ask a question"}
               </span>
               <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">
-                Answers in seconds from our published record
+                Answers from the words on this website
               </span>
             </span>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[4px] bg-blue text-on-blue transition-transform group-hover:-translate-y-0.5">
@@ -373,35 +325,34 @@ function HomeTab({
           </Card>
         </button>
 
-        <Link to="/book" onClick={onClose} className="group block">
-          <Card className="overflow-hidden p-0">
-            <div className="flex items-end gap-4 bg-mist px-4 pt-4">
-              <img
-                src={cover}
-                alt="Genetic Blueprint: Bench to Bed, book cover"
-                width={84}
-                height={120}
-                className="w-[4.75rem] translate-y-2 shadow-[var(--shadow-panel)] transition-transform duration-500 group-hover:translate-y-0"
-              />
-              <div className="pb-4">
-                <span className="label-mono text-blue">New · First edition 2026</span>
-                <p className="mt-1 text-[0.95rem] font-medium leading-snug">Genetic Blueprint: Bench to Bed</p>
-              </div>
-            </div>
-            <div className="flex items-center justify-between px-4 py-3 text-[0.8125rem] text-muted-foreground">
-              A review of medical laboratory genetics
-              <ArrowUpRight size={14} className="text-ink" />
-            </div>
+        <Link to="/aka-imprint" hash="book" onClick={onClose} className="group block">
+          <Card className="flex items-center justify-between gap-4 transition-colors group-hover:bg-mist">
+            <span>
+              <span className="label-mono text-blue">AKA-Imprint</span>
+              <span className="mt-1 block text-[0.95rem] font-medium leading-snug">
+                {imprint.book.title}
+              </span>
+              <span className="mt-1 block text-[0.8125rem] leading-snug text-muted-foreground">
+                {imprint.top.subtitle}
+              </span>
+            </span>
+            <ArrowUpRight size={14} className="shrink-0 text-ink" />
           </Card>
         </Link>
 
         <Link to="/contact" onClick={onClose} className="group block">
           <Card className="chamfer flex items-center justify-between bg-ink text-on-blue [--cut:1.25rem]">
             <span>
-              <span className="block text-[0.9375rem] font-medium">Book a free scoping call</span>
-              <span className="mt-0.5 block text-[0.8125rem] text-on-blue-muted">Speak with our leadership team directly</span>
+              <span className="block text-[0.9375rem] font-medium">{CALL}</span>
+              <span className="mt-0.5 block text-[0.8125rem] text-on-blue-muted">
+                Talk to Dr. Azad directly
+              </span>
             </span>
-            <ArrowUpRight size={18} weight="light" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            <ArrowUpRight
+              size={18}
+              weight="light"
+              className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            />
           </Card>
         </Link>
       </div>
@@ -450,7 +401,10 @@ function ChatTab({
 
   const last = messages[messages.length - 1];
   const waiting =
-    busy && (!last || last.role === "user" || !last.parts?.some((p: any) => p.type === "text" && p.text.length > 0));
+    busy &&
+    (!last ||
+      last.role === "user" ||
+      !last.parts?.some((p: any) => p.type === "text" && p.text.length > 0));
 
   return (
     <>
@@ -458,7 +412,9 @@ function ChatTab({
         <Mark />
         <span className="min-w-0 flex-1">
           <span className="block text-[0.9rem] font-medium leading-tight">AKAHELIX assistant</span>
-          <span className="block truncate text-[0.75rem] text-muted-foreground">AI · answers from our published record</span>
+          <span className="block truncate text-[0.75rem] text-muted-foreground">
+            AI · answers from our published record
+          </span>
         </span>
         {messages.length > 0 && (
           <button
@@ -479,11 +435,11 @@ function ChatTab({
             <div className="pt-4">
               <div className="ticks w-24 text-blue" />
               <p className="mt-4 text-[1.35rem] leading-tight tracking-[-0.035em]">
-                Ask about lab set-up, test validation, licensing or the book.
+                Ask about laboratory setup, the test menu, courses or the Foundation.
               </p>
               <p className="mt-2 text-[0.8125rem] text-muted-foreground">
-                The assistant uses only what AKAHELIX has published. For anything specific to your lab, book a free
-                scoping call.
+                The assistant uses only what AKAHELIX has published. For anything specific to your
+                lab, book a free discovery call. Please do not send patient information.
               </p>
               <div className="mt-5 flex flex-col items-start gap-2">
                 {assistant.suggestions.slice(0, 3).map((s) => (
@@ -537,7 +493,11 @@ function ChatTab({
           {error && !busy && (
             <div className="rounded-[4px] border border-destructive/30 px-3 py-2.5 text-[0.8125rem] text-destructive">
               {error}
-              <button type="button" onClick={onRetry} className="ml-2 font-medium underline underline-offset-2">
+              <button
+                type="button"
+                onClick={onRetry}
+                className="ml-2 font-medium underline underline-offset-2"
+              >
                 Try again
               </button>
             </div>
@@ -550,13 +510,20 @@ function ChatTab({
         {atLimit ? (
           <p className="rounded-[4px] bg-mist px-3 py-3 text-[0.8125rem] text-muted-foreground">
             This conversation is full.{" "}
-            <button type="button" onClick={onReset} className="font-medium text-ink underline underline-offset-2">
+            <button
+              type="button"
+              onClick={onReset}
+              className="font-medium text-ink underline underline-offset-2"
+            >
               Start a new one
             </button>{" "}
-            or book a free scoping call.
+            or book a free discovery call.
           </p>
         ) : (
-          <PromptInput onSubmit={submit} className="rounded-[6px] [&_[data-slot=input-group]]:rounded-[6px]">
+          <PromptInput
+            onSubmit={submit}
+            className="rounded-[6px] [&_[data-slot=input-group]]:rounded-[6px]"
+          >
             <PromptInputTextarea
               ref={inputRef}
               value={text}
@@ -565,7 +532,9 @@ function ChatTab({
               className="min-h-11 text-[0.875rem]"
             />
             <PromptInputFooter className="justify-between">
-              <span className="label-mono pl-1 text-[0.625rem] text-muted-foreground">AI · can make mistakes</span>
+              <span className="label-mono pl-1 text-[0.625rem] text-muted-foreground">
+                AI · can make mistakes
+              </span>
               <PromptInputSubmit status={status} onStop={onStop} disabled={!busy && !text.trim()} />
             </PromptInputFooter>
           </PromptInput>
@@ -599,7 +568,10 @@ function HelpTab({
       <PanelHeader onBack={onBack}>
         <span className="flex-1 text-[0.9rem] font-medium">Help</span>
       </PanelHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4" data-lenis-prevent>
+      <div
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
+        data-lenis-prevent
+      >
         <div className="flex items-center gap-2 rounded-[4px] bg-mist px-3">
           <MagnifyingGlass size={17} weight="light" className="text-muted-foreground" />
           <input
@@ -628,7 +600,10 @@ function HelpTab({
                   {f.q}
                   <CaretRight
                     size={14}
-                    className={cn("shrink-0 transition-transform duration-300", isOpen && "rotate-90 text-blue")}
+                    className={cn(
+                      "shrink-0 transition-transform duration-300",
+                      isOpen && "rotate-90 text-blue",
+                    )}
                   />
                 </button>
                 <AnimatePresence initial={false}>
@@ -640,7 +615,9 @@ function HelpTab({
                       transition={{ duration: 0.35, ease: EASE }}
                       className="overflow-hidden"
                     >
-                      <p className="pb-4 text-[0.8125rem] leading-relaxed text-muted-foreground">{f.a}</p>
+                      <p className="pb-4 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                        {f.a}
+                      </p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -650,8 +627,12 @@ function HelpTab({
         </ul>
 
         <div className="mt-5 rounded-[4px] border border-border p-4">
-          <p className="text-[0.875rem] font-medium">{results.length === 0 ? "No match." : "Didn't find it?"}</p>
-          <p className="mt-1 text-[0.8125rem] text-muted-foreground">The assistant can answer in your own words.</p>
+          <p className="text-[0.875rem] font-medium">
+            {results.length === 0 ? "No match." : "Didn't find it?"}
+          </p>
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground">
+            The assistant can answer in your own words.
+          </p>
           <button
             type="button"
             onClick={() => onAsk(query.trim() || "What can AKAHELIX help my laboratory with?")}
@@ -674,7 +655,10 @@ function UpdatesTab({ onBack, onClose }: { onBack: () => void; onClose: () => vo
       <PanelHeader onBack={onBack}>
         <span className="flex-1 text-[0.9rem] font-medium">Updates</span>
       </PanelHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3" data-lenis-prevent>
+      <div
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3"
+        data-lenis-prevent
+      >
         <ul className="space-y-2.5">
           {assistant.updates.map((u, i) => (
             <li key={u.title}>
@@ -690,10 +674,15 @@ function UpdatesTab({ onBack, onClose }: { onBack: () => void; onClose: () => vo
                       <span className="label-mono text-muted-foreground">{u.date}</span>
                     </div>
                     <p className="mt-2 text-[0.9375rem] font-medium leading-snug">{u.title}</p>
-                    <p className="mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground">{u.body}</p>
+                    <p className="mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                      {u.body}
+                    </p>
                     <span className="mt-3 inline-flex items-center gap-1.5 text-[0.75rem] font-medium">
                       Read more
-                      <ArrowUpRight size={12} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                      <ArrowUpRight
+                        size={12}
+                        className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      />
                     </span>
                   </Card>
                 </motion.div>
@@ -709,7 +698,11 @@ function UpdatesTab({ onBack, onClose }: { onBack: () => void; onClose: () => vo
 /* --------------------------------- Shared --------------------------------- */
 
 function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-[6px] border border-border bg-paper p-4", className)}>{children}</div>;
+  return (
+    <div className={cn("rounded-[6px] border border-border bg-paper p-4", className)}>
+      {children}
+    </div>
+  );
 }
 
 function PanelHeader({ onBack, children }: { onBack: () => void; children: ReactNode }) {

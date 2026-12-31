@@ -87,15 +87,13 @@ export function AdminSettings({ onResetData, onExportAll }: AdminSettingsProps) 
             <div className="mt-2.5 space-y-2 font-mono text-[0.75rem] text-muted-foreground">
               <div className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-blue" />
-                <span>College of American Pathologists (CAP) Laboratory Inspector since 2020</span>
+                <span>Contributing author, CLSI guideline on newborn screening for SMA (2025)</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-blue" />
-                <span>Assistant Professor of Pathology, Albert Einstein College of Medicine</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="size-1.5 rounded-full bg-blue" />
-                <span>First Edition Author: <em>Genetic Blueprint: Bench to Bed</em> (2026)</span>
+                <span>
+                  Author: <em>Genetic Blueprint: Bench to Bed</em> (first edition, in preparation)
+                </span>
               </div>
             </div>
           </div>

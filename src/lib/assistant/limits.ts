@@ -36,7 +36,7 @@ export function checkConversation(input: unknown): ConversationCheck {
   if (countUserMessages(messages) > MAX_USER_MESSAGES) {
     return {
       ok: false,
-      message: "This conversation has reached its limit. Start a new one, or book a free scoping call for detail.",
+      message: "This conversation has reached its limit. Start a new one, or book a free discovery call for detail.",
     };
   }
   const last = messages[messages.length - 1];

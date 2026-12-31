@@ -1,38 +1,23 @@
-import { ArrowUpRight, EnvelopeSimple, MapPin } from "@phosphor-icons/react";
+import { ArrowUpRight, EnvelopeSimple, MapPin, Phone } from "@phosphor-icons/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 
+import { helixScene } from "@/components/scene/helix";
+import { SceneCanvas } from "@/components/scene/SceneCanvas";
 import { EASE, FadeUp, RevealText, introDelay } from "@/components/site/motion";
-import { company } from "@/content/site";
+import { CALL, company, home, imprint, pageHead } from "@/content/site";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: "Book a free scoping call — AKAHELIX" },
-      {
-        name: "description",
-        content:
-          "Tell us what you test today and what you want to test tomorrow. In one call we map the route, the risks and the likely savings.",
-      },
-      { property: "og:title", content: "Book a free scoping call — AKAHELIX" },
-      {
-        property: "og:description",
-        content: "A first call agrees scope, the entry phase and the gate criteria. A written proposal follows.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.akahelix.com/contact" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      { rel: "canonical", href: "https://www.akahelix.com/contact" },
-    ],
-  }),
+  head: () => pageHead({ title: `${CALL} | AKAHELIX`, description: home.call.text }, "/contact"),
   component: ContactPage,
 });
 
-const interests = ["New laboratory", "Bring send-outs in-house", "One test or platform", "Inspection readiness", "Lab outside the US", "The book"];
+const interests = [
+  ...home.stages.goals.map((g) => g.label),
+  ...imprint.top.jumps.map((j) => j.label),
+];
 
 function Field({
   label,
@@ -52,7 +37,13 @@ function Field({
   return (
     <label className="group relative block">
       {textarea ? (
-        <textarea name={name} required={required} rows={4} placeholder={label} className={cn(cls, "resize-none")} />
+        <textarea
+          name={name}
+          required={required}
+          rows={4}
+          placeholder={label}
+          className={cn(cls, "resize-none pt-11 sm:pt-7")}
+        />
       ) : (
         <input name={name} type={type} required={required} placeholder={label} className={cls} />
       )}
@@ -73,14 +64,14 @@ function ContactPage() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
-    const subject = `Scoping call — ${get("organisation") || get("name")}`;
+    const subject = `${CALL}: ${get("organization") || get("name")}`;
     const body = [
       `Name: ${get("name")}`,
       `Email: ${get("email")}`,
-      `Organisation: ${get("organisation")}`,
-      `Interested in: ${picked.join(", ") || "—"}`,
+      `Organization: ${get("organization")}`,
+      `Interested in: ${picked.join("; ") || "not chosen"}`,
       "",
-      "What we test today / want to test tomorrow:",
+      "What we test today, and what we want to test next:",
       get("message"),
     ].join("\n");
     window.location.href = `mailto:${company.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -88,41 +79,60 @@ function ContactPage() {
   }
 
   return (
-    <section className="container-x pb-24 pt-32 md:pb-36 md:pt-44">
-      <FadeUp onMount delay={introDelay(0)} y={10}>
-        <p className="label-mono mb-8 text-muted-foreground">Contact</p>
-      </FadeUp>
-      <div className="grid-12 gap-y-16">
-        <div className="col-span-12 lg:col-span-5">
-          <RevealText as="h1" onMount delay={introDelay(0.05)} text="Book a free scoping call." className="display-lg max-w-[11ch]" />
-          <FadeUp onMount delay={introDelay(0.45)}>
-            <p className="lede mt-10 max-w-[40ch] text-muted-foreground">
-              Tell us what you test today and what you want to test tomorrow. A first call agrees scope, the entry phase
-              and the gate criteria; a written proposal follows.
-            </p>
-          </FadeUp>
-          <FadeUp onMount delay={introDelay(0.55)} className="mt-14 space-y-5 border-t border-border pt-8">
-            <a href={`mailto:${company.email}`} className="group flex items-center gap-4">
-              <EnvelopeSimple weight="light" className="size-5" />
-              <span className="link-draw text-lg">{company.email}</span>
-            </a>
-            <p className="flex items-center gap-4">
-              <MapPin weight="light" className="size-5" />
-              <span className="text-lg">{company.legal} · {company.city}</span>
-            </p>
-          </FadeUp>
+    <section className="container-x pb-24 pt-[5.25rem] md:pb-36 md:pt-[6.25rem]">
+      <div className="contact-desk">
+        <div className="contact-call">
+          <SceneCanvas
+            className="absolute inset-0"
+            make={() => helixScene({ wide: [2.6, -1.4, -2], narrow: [1.5, -5.4, -4] })}
+          />
+          <div className="relative">
+            <FadeUp onMount delay={introDelay(0)} y={10}>
+              <p className="label-mono mb-8">Contact</p>
+            </FadeUp>
+            <div>
+              <RevealText
+                as="h1"
+                onMount
+                delay={introDelay(0.05)}
+                text={CALL}
+                className="display-xl max-w-[9ch]"
+              />
+              <FadeUp onMount delay={introDelay(0.45)}>
+                <p className="lede mt-8 max-w-[36ch]">{home.call.text}</p>
+              </FadeUp>
+              <FadeUp onMount delay={introDelay(0.55)} className="contact-ways mt-12 space-y-5">
+                <a href={`mailto:${company.email}`} className="group flex items-center gap-4">
+                  <EnvelopeSimple weight="light" className="size-5" />
+                  <span className="link-draw text-lg">{company.email}</span>
+                </a>
+                <a href={company.phoneHref} className="group flex items-center gap-4">
+                  <Phone weight="light" className="size-5" />
+                  <span className="link-draw text-lg">{company.phone}</span>
+                </a>
+                <p className="flex items-center gap-4">
+                  <MapPin weight="light" className="size-5" />
+                  <span className="text-lg">
+                    {company.legal} · {company.city}
+                  </span>
+                </p>
+              </FadeUp>
+            </div>
+          </div>
         </div>
 
-        <FadeUp onMount delay={introDelay(0.35)} className="col-span-12 lg:col-span-6 lg:col-start-7">
+        <FadeUp onMount delay={introDelay(0.35)} className="self-center lg:py-10">
           <form onSubmit={onSubmit} className="space-y-8">
             <div className="grid gap-8 md:grid-cols-2">
               <Field label="Your name" name="name" required />
               <Field label="Email" name="email" type="email" required />
             </div>
-            <Field label="Organisation / laboratory" name="organisation" />
+            <Field label="Organization or laboratory" name="organization" />
 
             <fieldset>
-              <legend className="label-mono mb-4 text-muted-foreground">What are you planning?</legend>
+              <legend className="label-mono mb-4 text-muted-foreground">
+                What are you planning?
+              </legend>
               <div className="flex flex-wrap gap-2">
                 {interests.map((it) => {
                   const on = picked.includes(it);
@@ -131,10 +141,14 @@ function ContactPage() {
                       key={it}
                       type="button"
                       aria-pressed={on}
-                      onClick={() => setPicked((p) => (on ? p.filter((x) => x !== it) : [...p, it]))}
+                      onClick={() =>
+                        setPicked((p) => (on ? p.filter((x) => x !== it) : [...p, it]))
+                      }
                       className={cn(
-                        "rounded-full border px-4 py-2 text-[0.875rem] transition-all duration-300",
-                        on ? "border-blue bg-blue text-on-blue" : "border-border hover:border-foreground",
+                        "min-h-11 rounded-full border px-4 py-2 text-left text-[0.875rem] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        on
+                          ? "border-blue bg-blue text-on-blue"
+                          : "border-border hover:border-foreground",
                       )}
                     >
                       {it}
@@ -144,11 +158,17 @@ function ContactPage() {
               </div>
             </fieldset>
 
-            <Field label="What you test today, and what you want to test tomorrow" name="message" textarea required />
+            <Field
+              label="What you test today, and what you want to test next"
+              name="message"
+              textarea
+              required
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-6 pt-4">
               <p className="label-mono max-w-[34ch] text-muted-foreground">
-                Opens your email app with the details filled in. Fixed fees per phase, agreed in writing.
+                Opens your email app with the details filled in. Please do not send patient
+                information.
               </p>
               <button
                 type="submit"
@@ -163,12 +183,14 @@ function ContactPage() {
             </div>
             {sent && (
               <motion.p
+                role="status"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, ease: EASE }}
                 className="border-l-2 border-blue pl-4 text-[0.9375rem]"
               >
-                Your email app should now be open with the request ready to send. If it didn't open, write to{" "}
+                Your email app should now be open with the request ready to send. If it didn't open,
+                write to{" "}
                 <a className="underline" href={`mailto:${company.email}`}>
                   {company.email}
                 </a>

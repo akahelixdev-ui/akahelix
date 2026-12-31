@@ -11,12 +11,15 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { useMotionOff } from "@/components/site/Depth";
 import { SmoothScroll } from "@/components/site/SmoothScroll";
+
+import { company, home, LINKS } from "@/content/site";
 
 import appCss from "../styles.css?url";
 
@@ -82,31 +85,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "AKAHELIX — Genetics laboratory set-up and validation" },
-      {
-        name: "description",
-        content:
-          "AKAHELIX plans, builds and validates CAP and NYSDOH-ready molecular genetics and cytogenetics laboratories.",
-      },
-      { name: "author", content: "AKAHELIX INC." },
-      { property: "og:site_name", content: "AKAHELIX" },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.akahelix.com/" },
-      { property: "og:image", content: "https://www.akahelix.com/og-image.jpg" },
-      { property: "og:image:secure_url", content: "https://www.akahelix.com/og-image.jpg" },
-      { property: "og:image:type", content: "image/jpeg" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "AKAHELIX — LDT Validation & Clinical Compliance" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "AKAHELIX — Genetics laboratory set-up and validation" },
-      {
-        name: "twitter:description",
-        content:
-          "AKAHELIX plans, builds and validates CAP and NYSDOH-ready molecular genetics and cytogenetics laboratories.",
-      },
-      { name: "twitter:image", content: "https://www.akahelix.com/og-image.jpg" },
-      { name: "twitter:image:alt", content: "AKAHELIX — LDT Validation & Clinical Compliance" },
+      { title: home.title },
+      { name: "description", content: home.description },
+      { name: "author", content: company.legal },
+      { property: "og:site_name", content: company.name },
       { name: "theme-color", content: "#1946f7" },
     ],
     links: [
@@ -136,13 +118,13 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="overflow-x-clip w-full max-w-full overscroll-x-none [touch-action:pan-y]">
+      <body className="overflow-x-clip w-full max-w-full overscroll-x-none">
         <div className="relative w-full max-w-full overflow-x-clip min-h-screen">
           <div className="intro-curtain" aria-hidden>
             <div className="intro-word font-sans text-[clamp(2.5rem,9vw,7rem)] font-medium leading-none tracking-[-0.06em]">
               <span>AKAHELIX</span>
             </div>
-            <div className="intro-count label-mono text-on-blue-muted">Laboratory genetics · Est. 2026</div>
+            <div className="intro-count label-mono text-on-blue-muted">Port Chester, New York</div>
           </div>
           {children}
         </div>
@@ -154,23 +136,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const off = useMotionOff();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isPortal = pathname.startsWith("/admin") || pathname.startsWith("/admin_panel");
-  const isGenomics = pathname.startsWith("/genomics");
-
-  useEffect(() => {
-    // Disable iOS Safari pinch-to-zoom and gesture zooming
-    const preventGesture = (e: Event) => e.preventDefault();
-    document.addEventListener("gesturestart", preventGesture);
-    document.addEventListener("gesturechange", preventGesture);
-    document.addEventListener("gestureend", preventGesture);
-
-    return () => {
-      document.removeEventListener("gesturestart", preventGesture);
-      document.removeEventListener("gesturechange", preventGesture);
-      document.removeEventListener("gestureend", preventGesture);
-    };
-  }, []);
+  // The closing call belongs to the laboratory pages, not to the profile, the imprint or the Foundation.
+  const showCall = pathname === LINKS.home || pathname.startsWith(LINKS.services);
 
   const clerkPublishableKey =
     (typeof import.meta !== "undefined" && import.meta.env
@@ -186,14 +156,14 @@ function RootComponent() {
 
   const appTree = (
     <QueryClientProvider client={queryClient}>
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion={off ? "always" : "user"}>
         {!isPortal && <SmoothScroll />}
         {!isPortal && <Header />}
-        <main className="overflow-x-clip w-full max-w-full">
+        <main id="main" tabIndex={-1} className="overflow-x-clip w-full max-w-full outline-none">
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
         </main>
-        {!isPortal && <Footer hideCta={isGenomics} />}
+        {!isPortal && <Footer hideCta={!showCall} />}
         {!isPortal && <AssistantWidget />}
       </MotionConfig>
     </QueryClientProvider>

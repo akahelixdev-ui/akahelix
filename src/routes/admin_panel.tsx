@@ -615,7 +615,7 @@ function AdminPanelPage() {
 
               <FadeUp onMount delay={introDelay(0.45)}>
                 <p className="lede mt-10 max-w-[40ch] text-muted-foreground">
-                  Internal operations console for Dr. Farhad Azad and authorized laboratory leadership. Review hospital inquiry pipelines, track 5-phase laboratory buildouts, and manage Wadsworth LDT validation dossiers.
+                  Internal operations console for Dr. Abul Kalam Azad and authorized laboratory leadership. Review hospital inquiry pipelines, track 5-phase laboratory buildouts, and manage Wadsworth LDT validation dossiers.
                 </p>
               </FadeUp>
 
@@ -626,7 +626,7 @@ function AdminPanelPage() {
                     <span className="label-mono text-blue">High Complexity</span>
                   </div>
                   <p className="font-mono text-base font-medium text-foreground">{OFFICIAL_ADMIN_EMAIL}</p>
-                  <p className="text-[0.9375rem] text-muted-foreground">Dr. Farhad Azad · Laboratory Director</p>
+                  <p className="text-[0.9375rem] text-muted-foreground">Dr. Abul Kalam Azad · Laboratory Director</p>
                 </div>
 
                 <p className="label-mono text-muted-foreground pt-4">

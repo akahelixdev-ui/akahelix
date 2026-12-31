@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 import { Magnetic } from "./motion";
+import { SmartLink } from "./SmartLink";
 
 export const ctaVariants = cva(
   "group/cta relative inline-flex items-center gap-3 overflow-hidden rounded-full font-sans text-[0.9375rem] font-medium tracking-[-0.01em] transition-colors duration-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
@@ -15,7 +16,8 @@ export const ctaVariants = cva(
         primary: "bg-blue text-on-blue hover:bg-blue-deep",
         dark: "bg-ink text-on-blue hover:bg-blue",
         light: "bg-on-blue text-ink hover:bg-mist",
-        outline: "border border-foreground/20 bg-background text-foreground hover:border-foreground",
+        outline:
+          "border border-foreground/20 bg-background text-foreground hover:border-foreground",
         "outline-light": "border border-on-blue/35 text-on-blue hover:border-on-blue",
       },
       size: {
@@ -85,15 +87,21 @@ export function Cta({ children, variant, size, className, magnetic = true, to, h
       {inner}
     </Link>
   ) : (
-    <a href={href} className={cls} target={href?.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
+    <SmartLink href={href ?? "/"} className={cls}>
       {inner}
-    </a>
+    </SmartLink>
   );
   return magnetic ? <Magnetic strength={0.18}>{el}</Magnetic> : el;
 }
 
 /** Square blue arrow button used on cards. */
-export function ArrowBox({ className, tone = "blue" }: { className?: string; tone?: "blue" | "light" }) {
+export function ArrowBox({
+  className,
+  tone = "blue",
+}: {
+  className?: string;
+  tone?: "blue" | "light";
+}) {
   return (
     <span
       className={cn(
@@ -134,8 +142,8 @@ export function TextLink({
       {inner}
     </Link>
   ) : (
-    <a href={href} className={cls} target="_blank" rel="noreferrer">
+    <SmartLink href={href ?? "/"} className={cls}>
       {inner}
-    </a>
+    </SmartLink>
   );
 }
