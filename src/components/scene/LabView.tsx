@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { labScene, ROOMS, type LabState } from "./lab";
+import { labFilm, ROOMS, type LabState } from "./lab";
 import { SceneCanvas } from "./SceneCanvas";
 
 /** The laboratory after a number of stages (0 to 8), with the names of its rooms. */
@@ -26,13 +26,17 @@ export function LabView({
         className="absolute inset-0"
         fallback={fallback}
         make={() =>
-          labScene(state, (project, shown) =>
+          labFilm(state, (project, shown) =>
             ROOMS.forEach((room, i) => {
               const el = names.current[i];
               if (!el) return;
               const p = project(room.at);
               el.style.transform = `translate(-50%, -50%) translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-              el.style.opacity = shown > 0.9 ? "1" : "0";
+              const box = el.parentElement!;
+              const half = el.offsetWidth / 2;
+              const inside =
+                p.x > half && p.x < box.clientWidth - half && p.y > 0 && p.y < box.clientHeight;
+              el.style.opacity = shown > 0.9 && inside ? "1" : "0";
             }),
           )
         }
