@@ -3,7 +3,7 @@
  *
  * One cutaway model in true metres (12.8 by 8.8 m): four rooms, benches and the usual instruments,
  * without any maker's name. It was lit and photographed nine times by our own renderer, once after
- * every stage, always from the same place. `<size>-<stage>.webp` is the picture. `-map.webp` tells for
+ * every stage, always from the same two places. `<size>-<stage>.webp` is the picture. `-map.webp` tells for
  * each point how far the model covers the page (upper part), when it arrives and how high it lies
  * (lower part, left and right). So every piece can rise from the floor in its turn, and the whole
  * model can lean a little with the pointer. An illustration, not a building plan.
@@ -18,35 +18,46 @@ const FILES = import.meta.glob<string>("../../assets/lab/*.webp", {
 });
 const file = (name: string) => FILES[`../../assets/lab/${name}.webp`]!;
 
-/** The camera of the photographs. */
-const EYE: V3 = [-5.4, 22.4, 22.2];
-const AT: V3 = [0.22, 0, 0.36];
-const FOV = 21.3;
-const SHAPE = 1.6;
-
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3): V3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-const unit = (a: V3): V3 => {
-  const l = Math.hypot(...a);
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
-const AHEAD = unit(sub(AT, EYE));
-const RIGHT = unit(cross(AHEAD, [0, 1, 0]));
-const UP = cross(RIGHT, AHEAD);
-const HALF = Math.tan((FOV * Math.PI) / 360);
 
-/** Where a point of the turned model lies in the photograph, from 0 to 1 (y downwards). */
-const place = (p: V3, yaw: number) => {
-  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
-  const [x, z] = [p[0] - AT[0], p[2] - AT[2]];
-  const d = sub([AT[0] + c * x + s * z, p[1], AT[2] - s * x + c * z], EYE);
-  const k = dot(d, AHEAD) * HALF;
-  return { x: 0.5 + dot(d, RIGHT) / (k * SHAPE * 2), y: 0.5 - dot(d, UP) / (k * 2) };
+/**
+ * A camera of the photographs. It stands squarely in front of the model, so the long edges are level.
+ * `up` is its height in degrees, `shape` the width of the picture by its height.
+ */
+const camera = (up: number, z: number, fov: number, shape: number) => {
+  const a = (up * Math.PI) / 180;
+  const [s, c] = [Math.sin(a), Math.cos(a)];
+  const eye: V3 = [0, AWAY * s, z + AWAY * c];
+  const ahead: V3 = [0, -s, -c];
+  const above: V3 = [0, c, -s];
+  return { up: a, eye, ahead, above, half: Math.tan((fov * Math.PI) / 360), shape };
+};
+const AWAY = 28;
+/** Narrow frames get a view from higher up, which fills them better. */
+const CAMERAS = {
+  wide: camera(44, -0.41184, 20.4188, 2200 / 1294),
+  tall: camera(57, -0.11554, 21.6878, 1400 / 919),
+};
+type Shot = (typeof CAMERAS)["wide"];
+const viewFor = (ratio: number) => (ratio < 1.5 ? "tall" : "wide");
+/** The camera of the photograph for a frame of this shape; `half` is for the whole height of the frame. */
+export const overview = (ratio: number) => {
+  const shot = CAMERAS[viewFor(ratio)];
+  return { ...shot, half: shot.half * Math.max(1, shot.shape / ratio) };
+};
+
+/**
+ * Where a point of the model lies in the photograph, from 0 to 1 (y downwards), when the viewer steps
+ * `lean` metres to the side. Level lines stay level.
+ */
+const place = (shot: Shot, p: V3, lean: number) => {
+  const d: V3 = [p[0] - shot.eye[0], p[1] - shot.eye[1], p[2] - shot.eye[2]];
+  const k = dot(d, shot.ahead);
+  const x = (d[0] - lean) / k + lean / AWAY;
+  return {
+    x: 0.5 + x / (shot.half * shot.shape * 2),
+    y: 0.5 - dot(d, shot.above) / (k * shot.half * 2),
+  };
 };
 
 /** Each name stands on the front wall of its room. */
@@ -57,40 +68,22 @@ export const ROOMS: { name: string; at: V3 }[] = [
   { name: "Records", at: [4.1, 0.44, 4.4] },
 ];
 
-/** The part of the model that a stage is about, and how close to go where the frame is tall. */
-const LOOK: { at: V3; close: number }[] = [
-  { at: [0, 0, 0], close: 1 },
-  { at: [0, 0, 0], close: 1 },
-  { at: [-3.6, 1.2, -0.2], close: 1.5 },
-  { at: [0, 0, 0], close: 1 },
-  { at: [3.6, 0.8, 2.2], close: 1.6 },
-  { at: [-0.4, 1, -3], close: 1.3 },
-  { at: [-2.6, 0.8, 2.3], close: 1.5 },
-  { at: [0, 0, 0], close: 1 },
-  { at: [0, 0, 0], close: 1 },
-];
-
 /** One way only: from the clean room through the hatch, never back. */
 const FLOW = 9;
 const flow = (k: number): V3 => [mix(-5.1, 3.7, k), 1.3, -2.7];
 
-const v3 = (v: V3) => `vec3(${v.map((x) => x.toFixed(6)).join(",")})`;
 const PRINT = `${HEAD}in vec2 uv; out vec4 color;
 uniform sampler2D uPic0, uPic1, uPic2, uPic3;
-uniform vec4 uView; uniform float uYaw, uStep, uSize; uniform vec3 uFlow[${FLOW}];
-const vec3 E = ${v3(EYE)}, A = ${v3(AT)}, F = ${v3(AHEAD)}, R = ${v3(RIGHT)}, U = ${v3(UP)};
-const float H = ${HALF.toFixed(6)}, S = ${SHAPE};
+uniform vec4 uView; uniform float uLean, uStep, uSize, H, S; uniform vec3 E, F, U; uniform vec3 uFlow[${FLOW}];
 float cover(sampler2D m, vec2 p){ return smoothstep(.03, .97, texture(m, vec2(p.x, p.y/1.5)).r); }
 float order(sampler2D m, vec2 p){ return texelFetch(m, ivec2(vec2(p.x*.5, (1.+p.y*.5)/1.5)*vec2(textureSize(m,0))), 0).r; }
 float high(sampler2D m, vec2 p){ return texture(m, vec2(.5+p.x*.5, (1.+p.y*.5)/1.5)).r*4.2-.5; }
-// where a point of the photograph lies after the model has turned
-vec2 turned(vec2 p, float h){
-  vec3 d = F + R*(p.x*2.-1.)*H*S + U*(1.-p.y*2.)*H;
-  vec3 q = E + d*((h-E.y)/d.y) - A; float c = cos(uYaw), s = sin(uYaw);
-  q = vec3(c*q.x+s*q.z, q.y, -s*q.x+c*q.z) + A - E; float k = dot(q,F)*H;
-  return vec2(.5+dot(q,R)/(k*S*2.), .5-dot(q,U)/(k*2.));
+// how far a point of the photograph moves when the viewer steps aside: near and far parts part a little
+float aside(vec2 p, float h){
+  vec3 d = F + vec3(1.,0.,0.)*(p.x*2.-1.)*H*S + U*(1.-p.y*2.)*H;
+  return uLean*(1./${AWAY}. - d.y/(h-E.y))/(H*S*2.); // along F, d is one long
 }
-vec2 source(sampler2D m, vec2 p){ vec2 q = p; for(int i=0;i<5;i++) q += p - turned(q, high(m, clamp(q,.001,.999))); return clamp(q,.001,.999); }
+vec2 source(sampler2D m, vec2 p){ vec2 q = p; for(int i=0;i<5;i++) q.x = p.x - aside(q, high(m, clamp(q,.001,.999))); return clamp(q,.001,.999); }
 void main(){
   vec2 p = uView.xy + vec2(uv.x, 1.-uv.y)*uView.zw;
   vec2 a = source(uPic1, p); vec4 c = vec4(texture(uPic0,a).rgb, cover(uPic1,a));
@@ -113,13 +106,15 @@ export type LabState = {
 export function labFilm(state: LabState, labels: (project: Project, shown: number) => void): Film {
   /** how many stages stand, with the part of the one being built */
   let now = -1;
-  let yaw = 0;
-  const look = { x: 0.5, y: 0.5, zoom: 1 };
+  let lean = 0;
   return {
     film: (gl, again) => {
       const program = programs(gl)(FULL, PRINT);
       return (f, w, h) => {
-        const size = w * Math.max(1, SHAPE / (w / h)) > 1300 && f.w > 640 ? "wide" : "small";
+        const ratio = f.w / f.h;
+        const view = viewFor(ratio);
+        const shot = CAMERAS[view];
+        const size = view === "wide" && w < 1250 ? "small" : view;
         const get = (n: number) =>
           pictures(
             gl,
@@ -154,33 +149,27 @@ export function labFilm(state: LabState, labels: (project: Project, shown: numbe
         if (!base) return false;
         const part = next ? now - at : 0;
 
-        // the whole model fits; in a tall frame the view moves closer for some stages
-        const ratio = f.w / f.h;
-        const tall = clamp((SHAPE / ratio - 1) / 0.5);
-        const target = LOOK[goal]!;
-        const zoom = mix(1, target.close, tall);
-        const mid = place(target.at, 0);
-        const near = zoom > 1 ? 1 : 0;
-        const calm = f.still ? 1000 : 1.7;
-        look.zoom = damp(look.zoom, zoom, calm, f.dt);
-        look.x = damp(look.x, near ? mid.x : 0.5, calm, f.dt);
-        look.y = damp(look.y, near ? mid.y : 0.5, calm, f.dt);
-        yaw = f.still ? 0 : damp(yaw, Math.sin(f.t * 0.3) * 0.009 + f.px * 0.02, 3, f.dt);
-        const vw = Math.max(1, ratio / SHAPE) / look.zoom;
-        const vh = Math.max(1, SHAPE / ratio) / look.zoom;
-        const inside = (c: number, v: number) => (v >= 1 ? 0.5 : clamp(c, v / 2, 1 - v / 2));
-        const x = inside(look.x, vw) - vw / 2;
-        const y = inside(look.y, vh) - vh / 2;
+        // the whole model always fits; it leans with the pointer
+        lean = f.still ? 0 : damp(lean, Math.sin(f.t * 0.3) * 0.35 + f.px * 0.8, 3, f.dt);
+        const vw = Math.max(1, ratio / shot.shape);
+        const vh = Math.max(1, shot.shape / ratio);
+        const x = (1 - vw) / 2;
+        const y = (1 - vh) / 2;
 
         paint(gl, program, [...base, ...(next ?? base)], w, h, () => {
           program.f("uView", x, y, vw, vh);
-          program.f("uYaw", yaw);
+          program.f("uLean", lean);
+          program.f("H", shot.half);
+          program.f("S", shot.shape);
+          program.f("E", ...shot.eye);
+          program.f("F", ...shot.ahead);
+          program.f("U", ...shot.above);
           program.f("uStep", part);
           program.f("uSize", 0.0085);
           const run = smooth(2.8, 3, now);
           for (let i = 0; i < FLOW; i++) {
             const k = ((f.still ? 0 : f.t * 0.05) + i / FLOW) % 1;
-            const p = place(flow(k), yaw);
+            const p = place(shot, flow(k), lean);
             // out of sight for a moment behind the wall with the hatch
             const wall = smooth(0.06, 0.02, Math.abs(k - 0.44));
             const ends = smooth(0, 0.08, k) * smooth(1, 0.92, k);
@@ -189,7 +178,7 @@ export function labFilm(state: LabState, labels: (project: Project, shown: numbe
         });
         labels(
           (p) => {
-            const q = place(p, yaw);
+            const q = place(shot, p, lean);
             return { x: ((q.x - x) / vw) * f.w, y: ((q.y - y) / vh) * f.h, z: 0 };
           },
           clamp(now - 2),

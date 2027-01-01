@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { LabView } from "@/components/scene/LabView";
+import type { loadModel } from "@/components/scene/walk";
+import { CtaArrows, ctaVariants } from "@/components/site/Cta";
 import { useMotionOff } from "@/components/site/Depth";
 import { home } from "@/content/site";
 import { cn } from "@/lib/utils";
@@ -160,6 +162,75 @@ export function LabDrawing({ at }: { at: number }) {
   );
 }
 
+// The walk and its model are large, so they come only when somebody asks for them.
+const LabWalk = lazy(() => import("./LabWalk"));
+type Model = Awaited<ReturnType<typeof loadModel>>;
+
+/** Opens the walk through the finished laboratory. */
+function WalkButton({ calm }: { calm: boolean }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [state, setState] = useState<"ready" | "coming" | "failed" | "never">("ready");
+  const [model, setModel] = useState<Model | null>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const open = async () => {
+    if (state === "coming") return;
+    setState("coming");
+    try {
+      const { canWalk, loadModel } = await import("@/components/scene/walk");
+      if (!canWalk()) return setState("never");
+      const [data] = await Promise.all([loadModel(), import("./LabWalk")]);
+      if (alive.current) setModel(data);
+      setState("ready");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={cn(ctaVariants({ variant: "light" }), "lab-build-walk")}
+        onClick={() => void open()}
+        aria-busy={state === "coming"}
+      >
+        {state === "coming" ? "Opening the laboratory" : "Click here to view in 3D"}
+        <span className="relative flex size-9 items-center justify-center overflow-hidden rounded-full bg-blue text-on-blue">
+          <CtaArrows />
+        </span>
+      </button>
+      <span role="status" className="mt-2 block text-sm">
+        {state === "failed" && "The 3D view did not load. Please try again."}
+        {state === "never" && "This browser cannot show the 3D view."}
+      </span>
+      {model && (
+        <Suspense fallback={null}>
+          <LabWalk
+            model={model}
+            calm={calm}
+            frame={() =>
+              button.current
+                ?.closest(".lab-build")
+                ?.querySelector(".lab-build-view")
+                ?.getBoundingClientRect()
+            }
+            onClose={() => {
+              setModel(null);
+              button.current?.focus({ preventScroll: true });
+            }}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 const STAGES = home.stages.stages;
 const COUNT = STAGES.length;
 
@@ -246,6 +317,7 @@ export function LabBuild() {
                 </span>
               )}
             </p>
+            {at === COUNT && <WalkButton calm={off} />}
           </div>
           <div
             className="lab-build-stages"

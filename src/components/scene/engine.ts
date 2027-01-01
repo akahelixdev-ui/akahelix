@@ -755,6 +755,13 @@ let before = 0;
 let sharp = 2;
 let slow = 0;
 
+/** Stops every scene of the page while something covers it. */
+let held = false;
+export function hold(on: boolean) {
+  held = on;
+  if (!on) wake();
+}
+
 const wake = () => {
   if (!ticking) {
     before = 0;
@@ -764,6 +771,7 @@ const wake = () => {
 
 function tick(now: number) {
   ticking = 0;
+  if (held) return;
   const gap = before ? (now - before) / 1000 : 1 / 60;
   before = now;
   const dt = Math.min(gap, 0.05);
@@ -784,7 +792,7 @@ function tick(now: number) {
     v.stale = false;
     if (!off) more = true;
   }
-  if (more && !document.hidden) ticking = requestAnimationFrame(tick);
+  if (more && !held && !document.hidden) ticking = requestAnimationFrame(tick);
 }
 
 function paint(v: View, dt: number, still: boolean) {

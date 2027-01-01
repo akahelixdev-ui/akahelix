@@ -277,6 +277,395 @@
   }
 }
 
+/* a phone held sideways: the words stand beside the laboratory */
+@media (width < 64rem) and (height < 32rem) and (orientation: landscape) {
+  .lab-build-pin {
+    min-height: 20rem;
+  }
+  .lab-build-view {
+    inset: 0.75rem 0 4.75rem 27%;
+  }
+  .lab-build-text {
+    padding-block: 4.25rem 0.75rem;
+  }
+  .lab-build-now {
+    display: block;
+    max-width: 25%;
+  }
+  .lab-build-number {
+    font-size: 4.5rem;
+  }
+  .lab-build-stages {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    margin-left: 3rem; /* beside the pause button */
+  }
+  .lab-build-stage {
+    font-size: 0.6875rem;
+  }
+}
+
+/* ---------- The walk through the finished laboratory ---------- */
+
+.lab-build-walk {
+  margin-top: 1.5rem;
+  white-space: nowrap;
+  animation: line-in 0.7s var(--ease-out-expo) backwards 0.5s;
+}
+.lab-walk {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  color: var(--on-blue);
+  background: linear-gradient(180deg, var(--night) 0%, var(--deep) 18%, var(--blue) 100%);
+  transition: opacity 0.4s;
+  animation: appear 0.7s;
+}
+.lab-walk::backdrop {
+  background: none;
+}
+.lab-walk[data-gone] {
+  opacity: 0;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.lab-walk-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.lab-walk-view:active {
+  cursor: grabbing;
+}
+.lab-walk-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lab-walk:not([data-phase="walk"]) .lab-walk-marks {
+  display: none;
+}
+.lab-walk-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  visibility: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.lab-walk-mark i {
+  position: absolute;
+  inset: 0.8rem;
+  border: 3px solid var(--on-blue);
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--night) 45%, transparent);
+  transition: inset 0.25s;
+}
+.lab-walk-mark:hover i,
+.lab-walk-mark.on i {
+  inset: 0.6rem;
+}
+.lab-walk-mark.on i {
+  background: var(--on-blue);
+  border-color: var(--blue);
+}
+.lab-walk-mark span {
+  position: absolute;
+  left: 50%;
+  bottom: 2.3rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  background: var(--night);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.lab-walk-mark[data-named] span,
+.lab-walk-mark:hover span {
+  opacity: 1;
+}
+.lab-walk-mark:hover {
+  z-index: 1;
+}
+.lab-walk-exit,
+.lab-walk-button,
+.lab-walk-more,
+.lab-walk-rooms button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 99px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lab-walk-exit {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  z-index: 3;
+  background: var(--on-blue);
+  color: var(--ink);
+}
+.lab-walk-panel {
+  border-radius: 0.75rem;
+  background: var(--night);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.lab-walk-room {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+  z-index: 2;
+  width: 19rem;
+  pointer-events: none;
+}
+.lab-walk-room > * {
+  pointer-events: auto;
+}
+.lab-walk-room h2 {
+  padding: 0.75rem 1.1rem 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--night);
+}
+.lab-walk-more {
+  display: none;
+}
+.lab-walk-list {
+  max-height: calc(100svh - 11rem);
+  padding: 0.5rem 1.1rem 0.75rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  overflow-y: auto;
+}
+.lab-walk-list ul {
+  margin-top: 0.75rem;
+}
+.lab-walk-list li button {
+  width: 100%;
+  padding: 0.6rem 0;
+  border-top: 1px solid color-mix(in oklab, var(--on-blue) 22%, transparent);
+  text-align: left;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lab-walk-list li button:hover,
+.lab-walk-list li button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.lab-walk-card {
+  position: absolute;
+  top: max(4.75rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  z-index: 2;
+  display: grid;
+  gap: 1rem;
+  width: 21rem;
+  max-height: calc(100svh - 9.5rem);
+  padding: 1.1rem;
+  overflow-y: auto;
+}
+.lab-walk-card p {
+  margin-top: 0.5rem;
+}
+.lab-walk-tests {
+  font-size: 0.8125rem;
+  color: var(--on-blue-muted);
+}
+.lab-walk-button {
+  min-height: 2.5rem;
+  border: 1px solid color-mix(in oklab, var(--on-blue) 45%, transparent);
+  text-align: left;
+}
+.lab-walk-button:hover {
+  border-color: var(--on-blue);
+}
+.lab-walk-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 5.25rem;
+  width: max-content;
+  max-width: min(38rem, 100% - 2rem);
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--night);
+  font-size: 0.875rem;
+  text-align: center;
+  text-wrap: balance;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.lab-walk-rooms {
+  position: absolute;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 99px;
+  background: var(--night);
+  transform: translateX(-50%);
+}
+.lab-walk-rooms button {
+  justify-content: center;
+  white-space: nowrap;
+}
+.lab-walk-rooms button:hover {
+  background: color-mix(in oklab, var(--on-blue) 16%, transparent);
+}
+.lab-walk-rooms button[aria-current] {
+  background: var(--on-blue);
+  color: var(--ink);
+}
+.lab-walk :is(button):focus-visible {
+  outline: 2px solid var(--on-blue);
+  outline-offset: 3px;
+}
+.lab-walk-map {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: 1.25rem;
+  width: 11.5rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--night);
+  fill: none;
+  stroke: var(--on-blue-muted);
+  stroke-width: 0.12;
+  pointer-events: none;
+}
+.lab-walk-map .you {
+  fill: var(--on-blue);
+  stroke: none;
+}
+.lab-walk-pad {
+  position: absolute;
+  left: max(1.25rem, env(safe-area-inset-left));
+  bottom: 5.5rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  border: 2px solid var(--on-blue);
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--night) 45%, transparent);
+  touch-action: none;
+}
+.lab-walk-pad span {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--on-blue);
+  pointer-events: none;
+}
+@media (width < 64rem) {
+  .lab-walk-map {
+    display: none;
+  }
+  .lab-walk-room {
+    width: min(20rem, 100% - 2rem);
+  }
+  .lab-walk-room h2 {
+    width: fit-content;
+    max-width: calc(100% - 5.5rem);
+    padding: 0.4rem 0.9rem;
+    border-radius: 0.5rem;
+    font-size: 1.25rem;
+  }
+  .lab-walk-more {
+    display: inline-flex;
+    margin-top: 0.4rem;
+    background: var(--night);
+  }
+  .lab-walk-list {
+    display: none;
+    margin-top: 0.4rem;
+    max-height: calc(100svh - 13rem);
+    padding-top: 0.75rem;
+    border-radius: 0.75rem;
+  }
+  .lab-walk-list.open {
+    display: block;
+  }
+}
+@media (width < 40rem) {
+  .lab-walk-long {
+    display: none;
+  }
+  .lab-walk-card {
+    top: auto;
+    left: 1rem;
+    bottom: 5rem;
+    width: auto;
+    max-height: 45svh;
+  }
+  .lab-walk-rooms {
+    left: 0.5rem;
+    right: 0.5rem;
+    justify-content: space-between;
+    gap: 0;
+    transform: none;
+  }
+  .lab-walk-rooms button {
+    padding: 0 0.6rem;
+    font-size: 0.75rem;
+  }
+  .lab-walk-pad.away {
+    display: none;
+  }
+  .lab-walk-hint {
+    bottom: 13rem;
+  }
+}
+@media (height < 32rem) {
+  .lab-walk-rooms button {
+    min-height: 2.25rem;
+  }
+  .lab-walk-pad {
+    bottom: 1.25rem;
+  }
+  .lab-walk-card {
+    max-height: calc(100svh - 8.5rem);
+    width: 18rem;
+  }
+  .lab-build-walk {
+    height: 2.75rem;
+    margin-top: 0.5rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+  .lab-build-walk > span {
+    display: none;
+  }
+}
+
 /* ---------- Cards that lean ---------- */
 
 .tilt {
@@ -587,6 +976,9 @@ html[data-still] .lab-build {
 }
 html[data-still] .lab-build-pin {
   position: relative;
+}
+html[data-still] :is(.lab-walk, .lab-build-walk) {
+  animation-delay: 0s;
 }
 html[data-still] :is(.hero-3d-cue::after, .lab-build-line, .marquee-track, .moves) {
   animation: none;
